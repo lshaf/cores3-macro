@@ -5,6 +5,8 @@
 
 #include <vector>
 
+#include "look.h"
+
 enum class BindBehavior : uint8_t { Normal, Burst, Toggle, ToggleBurst };
 constexpr int kBindBehaviorCount = 4;
 
@@ -18,6 +20,7 @@ struct Binding {
 };
 
 struct MenuState {
+    enum Row { kMode, kOutput, kLook, kScreenOff = kLook + look::kOptions, kBrightness, kRows };
     bool open = false;
     int row = 0;
 };

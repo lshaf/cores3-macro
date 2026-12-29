@@ -110,6 +110,7 @@ UiModel App::model() {
     m.activePreset = _config.preset;
     m.screenTimeoutSec = _config.screenTimeoutMs / 1000u;
     m.brightness = _config.brightness;
+    m.look = _config.look;
     return m;
 }
 
@@ -277,7 +278,7 @@ void App::handleHolds(uint32_t now) {
 }
 
 void App::handleMenuInput(uint32_t now) {
-    constexpr int rows = 4;
+    constexpr int rows = MenuState::kRows;
     if (_pad.fired(PAD_UP)) _menu.row = (_menu.row + rows - 1) % rows;
     if (_pad.fired(PAD_DOWN)) _menu.row = (_menu.row + 1) % rows;
     int delta = 0;
@@ -285,10 +286,17 @@ void App::handleMenuInput(uint32_t now) {
     if (_pad.fired(PAD_RIGHT)) delta = 1;
     if (_pad.fired(PAD_A)) delta = 1;
     if (delta != 0) {
+        const int lookRow = _menu.row - MenuState::kLook;
+        if (lookRow >= 0 && lookRow < look::kOptions) {
+            look::step(look::option(lookRow), _config.look, delta);
+            _configDirty = true;
+            _configDirtyAt = now;
+            sendLook();
+        }
         switch (_menu.row) {
-            case 0: setBindMode(!_bindMode, now); break;
-            case 1: setTransport(hid::transport() != hid::Transport::Ble, now); break;
-            case 2: {
+            case MenuState::kMode: setBindMode(!_bindMode, now); break;
+            case MenuState::kOutput: setTransport(hid::transport() != hid::Transport::Ble, now); break;
+            case MenuState::kScreenOff: {
                 int sec = static_cast<int>(_config.screenTimeoutMs / 1000u) + delta * 15;
                 if (sec < 0) sec = 0;
                 if (sec > 600) sec = 600;
@@ -297,7 +305,7 @@ void App::handleMenuInput(uint32_t now) {
                 _configDirtyAt = now;
                 break;
             }
-            case 3: {
+            case MenuState::kBrightness: {
                 int b = _config.brightness + delta * 25;
                 if (b < cfg::kMinBrightness) b = cfg::kMinBrightness;
                 if (b > 255) b = 255;
@@ -585,8 +593,12 @@ void App::handleInput(uint32_t now) {
             return;
         }
         if (!_screenOn) return;
+        if (_runner.running() && _ui.stopAt(touch.x, touch.y)) {
+            stopMacro();
+            return;
+        }
         if (_menu.open || _presets.open) {
-            if (_ui.statusCardAt(touch.x, touch.y)) {
+            if (_ui.panelAt(touch.x, touch.y)) {
                 _menu.open = false;
                 closePresets();
                 _dirty = true;
@@ -594,7 +606,7 @@ void App::handleInput(uint32_t now) {
             return;
         }
         if (_bindMode) {
-            if (_ui.statusCardAt(touch.x, touch.y)) {
+            if (_ui.panelAt(touch.x, touch.y)) {
                 if (_setup.open) closeSetup();
                 else setBindMode(false, now);
             }
@@ -604,8 +616,6 @@ void App::handleInput(uint32_t now) {
         if (row >= 0 && row < static_cast<int>(_scripts.size())) {
             if (row == _selected) runSelected();
             else setSelected(row);
-        } else if (_ui.statusCardAt(touch.x, touch.y) && _lastStatus.state == MacroState::Running) {
-            stopMacro();
         }
     }
 }
@@ -730,6 +740,21 @@ void App::sendMode() {
     JsonDocument ev;
     ev["type"] = "mode";
     ev["mode"] = _bindMode ? "bind" : "macro";
+    serial_api::send(ev);
+}
+
+void App::fillLook(JsonDocument& doc) {
+    for (int i = 0; i < look::kOptions; ++i) {
+        const look::Option& option = look::option(i);
+        doc[option.key] = option.id(_config.look.*option.field);
+    }
+}
+
+void App::sendLook() {
+    if (!serial_api::hostConnected()) return;
+    JsonDocument ev;
+    ev["type"] = "look";
+    fillLook(ev);
     serial_api::send(ev);
 }
 
@@ -877,6 +902,12 @@ void App::dispatch(JsonDocument& req, uint32_t now) {
                 const String transport = String(set["transport"] | "usb");
                 setTransport(transport == "ble", now);
             }
+            for (int i = 0; i < look::kOptions; ++i) {
+                const look::Option& option = look::option(i);
+                if (set[option.key].isNull()) continue;
+                const char* id = set[option.key] | "";
+                if (!look::set(option, _config.look, id)) failResponse(res, String("Unknown ") + option.key + ": " + id);
+            }
             _configDirty = true;
             _configDirtyAt = now;
             markActivity(now);
@@ -884,6 +915,7 @@ void App::dispatch(JsonDocument& req, uint32_t now) {
         res["screenTimeout"] = _config.screenTimeoutMs / 1000u;
         res["brightness"] = _config.brightness;
         res["transport"] = hid::transport() == hid::Transport::Ble ? "ble" : "usb";
+        fillLook(res);
     } else if (cmd == "binds") {
         if (req["set"].is<JsonArray>()) {
             String err;

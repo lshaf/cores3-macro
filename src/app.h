@@ -45,6 +45,8 @@ private:
     void adjustField(int delta);
     void handleSetupInput(uint32_t now);
     void sendMode();
+    void sendLook();
+    void fillLook(JsonDocument& doc);
     void sendBinds();
     void sendPad();
     void fillBinds(JsonDocument& doc);
