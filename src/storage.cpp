@@ -97,7 +97,7 @@ bool storage::rename(const String& from, const String& to) {
 }
 
 DeviceConfig storage::loadConfig() {
-    DeviceConfig config{cfg::kDefaultScreenTimeoutMs, cfg::kDefaultBrightness, "", false, false, ""};
+    DeviceConfig config{cfg::kDefaultScreenTimeoutMs, cfg::kDefaultBrightness, "", false, false, "", Look()};
     if (!fsReady) return config;
     File f = LittleFS.open(cfg::kConfigPath, FILE_READ);
     if (!f) return config;
@@ -109,6 +109,10 @@ DeviceConfig storage::loadConfig() {
         config.bindMode = doc["bindMode"] | false;
         config.ble = doc["ble"] | false;
         config.preset = doc["preset"] | "";
+        for (int i = 0; i < look::kOptions; ++i) {
+            const look::Option& option = look::option(i);
+            look::set(option, config.look, doc[option.key] | "");
+        }
     }
     f.close();
     return config;
@@ -123,6 +127,10 @@ bool storage::saveConfig(const DeviceConfig& config) {
     doc["bindMode"] = config.bindMode;
     doc["ble"] = config.ble;
     doc["preset"] = config.preset;
+    for (int i = 0; i < look::kOptions; ++i) {
+        const look::Option& option = look::option(i);
+        doc[option.key] = option.id(config.look.*option.field);
+    }
     File f = LittleFS.open(cfg::kConfigPath, FILE_WRITE);
     if (!f) return false;
     serializeJson(doc, f);

@@ -4,6 +4,8 @@
 
 #include <vector>
 
+#include "look.h"
+
 struct ScriptInfo {
     String name;
     size_t size;
@@ -16,6 +18,7 @@ struct DeviceConfig {
     bool bindMode;
     bool ble;
     String preset;
+    Look look;
 };
 
 namespace storage {
