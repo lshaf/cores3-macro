@@ -5,7 +5,7 @@
 
 namespace cfg {
 
-constexpr const char* kFirmwareVersion = "1.2.2";
+constexpr const char* kFirmwareVersion = "1.3.0";
 constexpr const char* kDeviceName = "core-macro";
 constexpr const char* kMacroDir = "/macros";
 constexpr const char* kMacroExt = ".txt";

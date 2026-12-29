@@ -2,6 +2,21 @@
 
 Each `## [x.y.z]` section becomes the release notes when `kFirmwareVersion` in `src/config.h` is bumped to that version and pushed to `main`.
 
+## [1.3.0]
+
+### New
+
+- **The active macro takes over the screen.** While a macro runs, the screen shows its name, the current line, the loop count and how to stop it.
+- **Stop before you switch.** Picking or running another macro, changing mode and opening the menu are locked until the active macro is stopped. Any other button shows "Stop this one first". In Bind mode the other keys keep working, and only buttons bound to a different macro are ignored.
+- **Redesigned screen with two themes.** Keys draws macros and buttons as keycaps. Gauge shows a ring that fills with the running line, and a tile per button.
+- **Choose the font and color.** Chakra Petch or Rajdhani, in orange, pink, yellow, green, blue, purple or white. Set theme, font and color in the device menu (hold Select) or under Look in the web manager's settings.
+- **Install and update from the browser.** The web manager has an Install tab that flashes the latest release from Chrome or Edge.
+- **New script editor in the web manager.** Autocomplete, syntax coloring and live error checking.
+
+### Changes
+
+- The `run` and `select` serial commands are refused while a macro is active.
+
 ## [1.2.2]
 
 ### Fixes
