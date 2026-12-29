@@ -4,6 +4,9 @@ on:
   push:
     branches: [main]
     paths: ["web/**", ".github/workflows/pages.yml"]
+  workflow_run:
+    workflows: [Release]
+    types: [completed]
   workflow_dispatch:
 
 permissions:
@@ -17,12 +20,28 @@ concurrency:
 
 jobs:
   deploy:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+      - name: Add the latest released firmware for the Install tab
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG=$(gh release view --json tagName --jq .tagName)
+          FILE="core-macro-$TAG.bin"
+          gh release download "$TAG" --pattern "$FILE" --dir web/firmware
+          jq -n --arg version "${TAG#v}" --arg file "$FILE" '{
+            name: "Core Macro",
+            version: $version,
+            new_install_prompt_erase: true,
+            new_install_improv_wait_time: 0,
+            builds: [{ chipFamily: "ESP32-S3", parts: [{ path: $file, offset: 0 }] }]
+          }' > web/firmware/manifest.json
+          cat web/firmware/manifest.json
       - uses: actions/configure-pages@v5
         with:
           enablement: true

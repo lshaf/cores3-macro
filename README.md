@@ -13,7 +13,9 @@ USB macro pad firmware for the M5Stack CoreS3 with a Faces Gamepad3 controller. 
 - Web manager, hosted: https://lshaf.github.io/cores3-macro/ (Chrome or Edge, click Connect).
 - Firmware binaries: built only when a release is made. Releases are automatic: bump `kFirmwareVersion` in `src/config.h`, add a matching `## [x.y.z]` section to `CHANGELOG.md`, and push to `main`. The Release workflow builds, tags `vx.y.z` and publishes a GitHub release with those notes and one file, `core-macro-vx.y.z.bin`, flashed at 0x0.
 
-Flash a release without PlatformIO:
+Install from the browser: open the hosted web manager, go to the **Install** tab and follow the steps. It lists the hardware you need and what installing overwrites. The Web manager workflow copies the latest released image next to the page, and runs again after each release so the tab always offers the newest version. The tab uses [ESP Web Tools](https://esphome.github.io/esp-web-tools/), loaded from unpkg at a pinned version. A local copy of the page has no firmware to offer.
+
+Flash a release from the command line, without PlatformIO:
 
 ```sh
 pip install esptool

@@ -1527,6 +1527,18 @@ input:disabled { opacity: 0.5; }
 
 .unit { font-size: 13px; color: var(--muted); }
 
+.plain-list {
+  max-width: 72ch;
+  margin: 12px 0 16px;
+  padding-left: 20px;
+  font-size: 13px;
+}
+
+.plain-list li { margin-bottom: 8px; }
+.plain-list.warning { padding-block: 10px 2px; background: var(--pick); border-radius: var(--radius); padding-left: 30px; padding-right: 12px; }
+.panel-intro { margin-top: 10px; }
+.panel-intro a { color: var(--amber); }
+
 .info-list {
   display: grid;
   grid-template-columns: max-content minmax(0, 1fr);
@@ -1704,6 +1716,7 @@ input:disabled { opacity: 0.5; }
     <button type="button" class="tab" id="tabMacros" role="tab" data-tab="macros" aria-selected="true" aria-controls="panelMacros">Macros<span class="tab-dot" id="tabDotMacros" title="Unsaved macro" hidden></span></button>
     <button type="button" class="tab" id="tabBinds" role="tab" data-tab="binds" aria-selected="false" aria-controls="panelBinds" tabindex="-1">Bindings<span class="tab-dot" id="tabDotBinds" title="Unsaved bindings" hidden></span></button>
     <button type="button" class="tab" id="tabSettings" role="tab" data-tab="settings" aria-selected="false" aria-controls="panelSettings" tabindex="-1">Settings</button>
+    <button type="button" class="tab" id="tabInstall" role="tab" data-tab="install" aria-selected="false" aria-controls="panelInstall" tabindex="-1">Install</button>
   </div>
   <span class="pill" id="connPill"><i aria-hidden="true"></i><span id="connText">Not connected</span></span>
   <button type="button" class="btn btn-quiet btn-icon" id="themeBtn" aria-label="Switch between light and dark" title="Switch between light and dark"><svg class="i" aria-hidden="true"><use href="#i-theme"/></svg></button>
@@ -2071,6 +2084,46 @@ input:disabled { opacity: 0.5; }
         </table>
       </section>
     </section>
+
+    <section class="settings-ws" id="panelInstall" role="tabpanel" aria-labelledby="tabInstall" hidden>
+      <section class="panel" aria-labelledby="needTitle">
+        <h2 id="needTitle">What you need</h2>
+        <ul class="plain-list">
+          <li><b>M5Stack CoreS3.</b> Other M5Stack models and other ESP32 boards will not work.</li>
+          <li><b>M5Stack Faces Gamepad3</b>, attached to the CoreS3. Bind mode and the device menu need its buttons.</li>
+          <li><b>A USB-C data cable.</b> Charge-only cables do not show a port.</li>
+          <li><b>Chrome or Edge on a desktop computer.</b></li>
+        </ul>
+      </section>
+
+      <section class="panel" aria-labelledby="warnTitle">
+        <h2 id="warnTitle">Before you install</h2>
+        <ul class="plain-list warning">
+          <li><b>This replaces the firmware on the device,</b> including the M5Stack factory app. To go back, flash the factory firmware with M5Burner.</li>
+          <li><b>Erasing deletes everything stored on the device,</b> including macros, bindings and presets. Download the macros you want to keep first.</li>
+          <li><b>Bluetooth pairings are cleared,</b> even without erasing. Remove "Core Macro" from the computer or phone and pair it again.</li>
+          <li><b>Do not unplug the cable</b> while it installs. If it is interrupted, start again from step 1.</li>
+        </ul>
+      </section>
+
+      <section class="panel wide" aria-labelledby="installTitle">
+        <h2 id="installTitle">Install firmware <span class="mono" id="installVersion"></span></h2>
+        <ol class="plain-list">
+          <li>Plug the CoreS3 into this computer.</li>
+          <li>Hold its reset button until the green light inside comes on, then let go. The light goes off and the device is in download mode.</li>
+          <li>Click Install and choose the port, usually named "USB JTAG/serial debug unit".</li>
+          <li>When asked about erasing: tick it for a first install, leave it unticked to update Core Macro and keep your macros.</li>
+          <li>When it finishes, press reset once if the screen stays dark. Then click Connect at the top of this page.</li>
+        </ol>
+        <esp-web-install-button id="installHost" manifest="firmware/manifest.json" hidden>
+          <button type="button" class="btn btn-primary" slot="activate" id="installBtn">Install</button>
+          <span slot="unsupported">This browser cannot install firmware. Open this page in Chrome or Edge on a desktop computer.</span>
+          <span slot="not-allowed">Installing only works when this page is opened over HTTPS.</span>
+        </esp-web-install-button>
+        <p class="panel-intro" id="installNote" role="status">Looking for the latest firmware.</p>
+        <p class="panel-intro">You can also <a href="https://github.com/lshaf/cores3-macro/releases/latest" target="_blank" rel="noopener">download the firmware file</a> and flash it at address 0x0 with esptool.</p>
+      </section>
+    </section>
   </main>
 </div>
 
@@ -2120,7 +2173,9 @@ const TAB_KEY = 'core-macro.tab';
 const REF_KEY = 'core-macro.reference';
 const THEME_KEY = 'core-macro.theme';
 const PROBLEMS_KEY = 'core-macro.problems';
-const TABS = ['macros', 'binds', 'settings'];
+const FIRMWARE_MANIFEST = 'firmware/manifest.json';
+const INSTALLER_URL = 'https://unpkg.com/esp-web-tools@10.5.2/dist/web/install-button.js?module';
+const TABS = ['macros', 'binds', 'settings', 'install'];
 const KEY_MODES = ['normal', 'burst', 'toggle', 'toggleburst'];
 const MODE_TEXT = { normal: 'Hold', burst: 'Burst', toggle: 'Toggle', toggleburst: 'Toggle burst', macro: 'Run macro' };
 const MODE_NOTES = {
@@ -2207,7 +2262,8 @@ const tabButtons = Array.from(els.tabs.querySelectorAll('[role="tab"]'));
 const tabPanels = {
   macros: [els.panelMacros, els.sideMacros],
   binds: [els.panelBinds, els.sidePresets],
-  settings: [els.panelSettings]
+  settings: [els.panelSettings],
+  install: [els.panelInstall]
 };
 const modChips = Array.from(document.querySelectorAll('.chip[data-mod]'));
 const typeRadios = Array.from(document.querySelectorAll('input[name="bindType"]'));
@@ -2221,6 +2277,8 @@ const state = {
   busy: 0,
   device: { name: '', fw: '', usb: false, gamepad: false },
   info: null,
+  firmware: '',
+  firmwareError: false,
   config: { screenTimeout: 30, brightness: 128, transport: 'usb' },
   scripts: [],
   selected: '',
@@ -2589,11 +2647,13 @@ async function connect() {
   }
   state.connecting = true;
   renderTopbar();
+  renderInstall();
   try {
     await port.open({ baudRate: BAUD_RATE });
   } catch (err) {
     state.connecting = false;
     renderTopbar();
+    renderInstall();
     toast('Could not open the port. Close other programs that use it and try again.', 'error');
     return;
   }
@@ -3536,6 +3596,33 @@ function renderAll() {
   renderPresets();
   renderSettings();
   renderInfo();
+  renderInstall();
+}
+
+async function loadFirmware() {
+  try {
+    const response = await fetch(FIRMWARE_MANIFEST, { cache: 'no-cache' });
+    if (!response.ok) throw new Error('HTTP ' + response.status);
+    state.firmware = (await response.json()).version;
+    await import(INSTALLER_URL);
+  } catch (err) {
+    state.firmwareError = true;
+  }
+  renderInstall();
+}
+
+function renderInstall() {
+  const ready = !!state.firmware && !state.firmwareError && !!customElements.get('esp-web-install-button');
+  const portBusy = state.connected || state.connecting;
+  let note = '';
+  if (state.firmwareError) note = 'The installer could not be loaded. Reload the page, or download the firmware file below.';
+  else if (!ready) note = 'Looking for the latest firmware.';
+  else if (portBusy) note = 'Click Disconnect at the top of the page first. The installer needs the USB port.';
+  els.installVersion.textContent = state.firmware;
+  els.installHost.hidden = !ready;
+  els.installBtn.disabled = portBusy;
+  els.installNote.textContent = note;
+  els.installNote.hidden = !note;
 }
 
 function renderTopbar() {
@@ -4857,6 +4944,7 @@ function init() {
   bindEvents();
   fitMirror();
   renderAll();
+  loadFirmware();
 }
 
 init();
