@@ -12,7 +12,7 @@ try {
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Chivo:wght@400;500;700&family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Chivo:wght@400;500;700&family=Chakra+Petch:wght@500;600&family=Rajdhani:wght@500;600&family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
 <style>
 :root {
   color-scheme: light dark;
@@ -33,21 +33,13 @@ try {
   --key: light-dark(#DDE2E8, #35404E);
   --key-hub: light-dark(#CAD1D9, #28323E);
   --pick: color-mix(in srgb, var(--amber-fill) 16%, transparent);
-  --d-bg: #0F1216;
-  --d-panel: #171C22;
-  --d-sel: #243244;
-  --d-hair: #242B33;
-  --d-text: #D6DCE4;
-  --d-bright: #FFFFFF;
-  --d-dim: #7A8694;
-  --d-unlit: #3A4451;
-  --d-amber: #F2B544;
-  --d-green: #3FD47C;
-  --d-green-tint: #10281B;
-  --d-red: #F0565A;
-  --d-red-tint: #2E1517;
-  --d-blue: #5AA9FF;
-  --d-keycap: #2C3542;
+  --d-bg: #000000;
+  --d-surface: #24272C;
+  --d-side: #121417;
+  --d-text: #F1F2F4;
+  --d-dim: #A6ADB7;
+  --d-off: #59606A;
+  --d-red: #F4696D;
   --font-ui: "Chivo", system-ui, "Segoe UI", Helvetica, Arial, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   --radius: 6px;
@@ -366,275 +358,212 @@ code { font-family: var(--font-mono); font-size: 0.92em; }
   flex-direction: column;
   transform-origin: 0 0;
   transform: scale(var(--scale, 1));
+  --accent: #E8502E;
+  --ink: #FFFFFF;
+  --tint: color-mix(in srgb, var(--accent) 70%, #FFFFFF);
+  --small: 12px;
+  --medium: 15px;
+  --large: 25px;
   background: var(--d-bg);
   color: var(--d-text);
-  font-family: var(--font-mono);
-  font-size: 12px;
-  line-height: 1;
+  font: 500 var(--medium)/1 "Chakra Petch", var(--font-ui);
+}
+
+.screen[data-font="rajdhani"] {
+  --small: 14px;
+  --medium: 17px;
+  --large: 30px;
+  font-family: "Rajdhani", var(--font-ui);
 }
 
 .d-top {
   flex: none;
   display: flex;
-  align-items: center;
-  height: 28px;
-  padding: 0 8px;
-  background: var(--d-panel);
-  border-bottom: 1px solid var(--d-hair);
-}
-
-.d-wordmark {
-  color: var(--d-amber);
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 1px;
-}
-
-.d-mode {
-  margin-left: 8px;
-  padding: 2px 5px;
-  border-radius: 999px;
-  background: var(--d-amber);
-  color: var(--d-bg);
-  font-size: 8px;
-  font-weight: 700;
-  letter-spacing: 0.5px;
-}
-
-.d-dots {
-  display: flex;
+  align-items: baseline;
   gap: 8px;
-  margin-left: auto;
-  font-size: 9px;
-  color: var(--d-dim);
+  height: 32px;
+  padding: 8px 14px 0;
 }
 
-.d-dot {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-}
+.d-title { font-weight: 600; }
+.d-place { font-size: var(--small); color: var(--d-dim); }
+.d-dots { display: flex; gap: 9px; margin-left: auto; font-size: var(--small); color: var(--d-red); }
+.d-dot.lit { color: var(--d-dim); }
 
-.d-dot i {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--d-unlit);
-}
+.d-list { flex: none; height: 168px; }
 
-.d-dot.lit { color: var(--d-text); }
-.d-dot.pad.lit i { background: var(--d-amber); }
-.d-dot.web.lit i { background: var(--d-blue); }
-.d-dot.usb.lit i { background: var(--d-green); }
-.d-dot.usb.ble.lit i { background: var(--d-blue); }
-
-.d-list {
-  flex: none;
-  height: 148px;
-  position: relative;
-}
-
+.d-row, .d-name, .d-bkeys, .d-note { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .d-row {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  height: 37px;
-  padding: 0 8px 0 10px;
-  border-bottom: 1px solid var(--d-hair);
+  height: 34px;
+  margin: 0 12px 8px;
+  padding: 0 14px;
+  border-radius: 8px;
+  background: var(--d-surface);
+  box-shadow: 0 3px var(--d-side);
+  line-height: 33px;
 }
 
-.d-row.sel { background: var(--d-sel); }
-
-.d-row.sel::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  top: 0;
-  bottom: 0;
-  width: 4px;
-  background: var(--d-amber);
+.d-row.sel {
+  background: var(--accent);
+  box-shadow: 0 3px color-mix(in srgb, var(--accent) 65%, #000000);
+  color: var(--ink);
+  font-weight: 600;
 }
 
-.d-num {
-  width: 14px;
-  color: var(--d-dim);
-  font-size: 11px;
-  text-align: right;
-}
+.d-empty { padding-top: 50px; font-size: var(--large); font-weight: 600; text-align: center; }
 
-.d-name {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  font-size: 13px;
-}
-
-.d-row.sel .d-name { color: var(--d-bright); }
-
-.d-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 3px 6px 3px 5px;
-  border-radius: 999px;
-  background: var(--d-green);
-  color: var(--d-bg);
-  font-size: 9px;
-  font-weight: 700;
-}
-
-.d-pill i {
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: var(--d-bg);
-}
-
-.d-empty {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: 148px;
-  color: var(--d-dim);
-  font-size: 11px;
-}
-
-.d-brow {
-  display: flex;
-  align-items: center;
-  height: 24px;
-  padding: 0 8px 0 10px;
-  border-bottom: 1px solid var(--d-hair);
-}
-
-.d-brow.pressed { background: var(--d-green-tint); }
+.d-brow { display: grid; grid-template-columns: 62px minmax(0, 1fr) auto; align-items: center; column-gap: 14px; height: 30px; padding: 0 14px 0 12px; }
 
 .d-blabel {
-  flex: none;
-  width: 60px;
-  color: var(--d-amber);
-  font-size: 11px;
-  font-weight: 700;
+  height: 23px;
+  margin-bottom: 7px;
+  border-radius: 6px;
+  background: var(--d-surface);
+  box-shadow: 0 3px var(--d-side);
+  font-size: var(--small);
+  line-height: 23px;
+  text-align: center;
 }
 
-.d-bkeys {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  font-size: 12px;
-  color: var(--d-text);
+.d-bkeys, .d-bmode { margin-bottom: 7px; line-height: 1.3; }
+.d-bkeys.unbound { color: var(--d-off); }
+.d-bmode { font-size: var(--small); color: var(--d-dim); }
+.d-bmode.on, .d-brow.pressed > span { color: var(--tint); }
+.d-brow.pressed > .d-blabel { background: var(--accent); color: var(--ink); }
+
+.d-panel { flex: none; height: 40px; padding: 0 14px; font-size: var(--small); }
+.d-note { height: 18px; line-height: 15px; }
+.d-note b { margin-right: 6px; font-weight: inherit; color: var(--tint); }
+.d-note b:empty { display: none; }
+.d-note.error b { color: var(--d-red); }
+.d-foot { display: flex; gap: 14px; line-height: 18px; white-space: nowrap; color: var(--d-dim); }
+
+.d-active { position: absolute; inset: 30px 0 0; background: var(--d-bg); }
+
+.d-card {
+  position: absolute;
+  top: 12px;
+  left: 16px;
+  width: 288px;
+  height: 100px;
+  border-radius: 11px;
+  background: var(--accent);
+  box-shadow: 0 0 0 4px var(--d-side);
+  color: var(--ink);
 }
 
-.d-bkeys.unbound { color: var(--d-dim); }
-
-.d-bmode {
-  flex: none;
-  margin-left: 8px;
-  font-size: 10px;
-  color: var(--d-dim);
-  text-align: right;
-}
-
-.d-bmode.on { color: var(--d-green); }
-
-.d-status {
-  flex: none;
+.d-aname {
+  position: absolute;
+  top: 6px;
+  left: 16px;
+  right: 16px;
+  height: 64px;
   display: flex;
   align-items: center;
-  gap: 8px;
-  height: 40px;
-  padding: 0 10px;
-  background: var(--d-panel);
-  border-top: 1px solid var(--d-hair);
-}
-
-.d-status.running { background: var(--d-green-tint); }
-.d-status.error { background: var(--d-red-tint); }
-
-.d-sdot {
-  flex: none;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--d-green);
-}
-
-.d-stext { flex: 1; min-width: 0; }
-
-.d-s1 {
   overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  font-size: 12px;
-  color: var(--d-text);
+  overflow-wrap: anywhere;
+  font-size: var(--large);
+  font-weight: 600;
+  line-height: 1.1;
 }
 
-.d-status.running .d-s1,
-.d-status.finished .d-s1,
-.d-status.stopped .d-s1 { color: var(--d-bright); }
-.d-status.error .d-s1 { color: var(--d-red); }
+.d-ameta { position: absolute; left: 16px; right: 16px; bottom: 11px; display: flex; justify-content: space-between; opacity: 0.85; }
+.d-abar { position: absolute; top: 128px; left: 16px; width: 288px; height: 6px; background: var(--d-surface); }
+.d-abar i { display: block; height: 100%; background: var(--accent); }
+.d-ring { display: none; }
 
-.d-s2 {
-  margin-top: 4px;
-  overflow: hidden;
-  white-space: pre;
-  text-overflow: ellipsis;
-  font-size: 10px;
-  color: var(--d-dim);
-}
-
-.d-s2:empty { display: none; }
-
-.d-elapsed {
-  flex: none;
-  font-size: 11px;
-  color: var(--d-green);
-}
-
-.d-foot {
-  flex: none;
+.d-astop {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 12px;
   display: flex;
   align-items: center;
   gap: 12px;
-  height: 24px;
-  padding: 0 10px;
-  border-top: 1px solid var(--d-hair);
-  background: var(--d-bg);
-  font-size: 10px;
+  height: 44px;
+  padding: 0 10px 0 7px;
+  font-weight: 600;
+}
+
+.d-akey { min-width: 32px; height: 32px; padding: 0 10px; border-radius: 7px; background: var(--d-surface); box-shadow: 0 3px var(--d-side); line-height: 31px; text-align: center; }
+.d-elapsed { margin-left: auto; font-weight: 500; color: var(--d-dim); }
+
+.screen[data-theme="gauge"] .d-row {
+  height: 52px;
+  margin: 0 20px;
+  background: none;
+  box-shadow: none;
   color: var(--d-dim);
+  line-height: 56px;
+  text-align: center;
 }
 
-.d-foot > span {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
+.screen[data-theme="gauge"] .d-row.sel { height: 56px; border-radius: 28px; background: var(--accent); color: var(--ink); }
+.screen[data-theme="gauge"] .d-row.sel.big { font-size: var(--large); }
+.screen[data-theme="gauge"] .d-row.first { margin-top: 56px; }
+.screen[data-theme="gauge"] .d-panel { text-align: center; }
+.screen[data-theme="gauge"] .d-foot { justify-content: center; }
+
+.screen[data-theme="gauge"] .d-bind {
+  display: grid;
+  grid-template-columns: 142px 142px;
+  grid-template-rows: repeat(3, 53px);
+  grid-auto-flow: column;
+  gap: 5px 8px;
+  padding: 0 14px;
 }
 
-.d-key {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 14px;
-  height: 14px;
-  padding: 0 3px;
-  border-radius: 3px;
-  background: var(--d-keycap);
-  color: var(--d-text);
-  font-size: 9px;
-  font-weight: 700;
+.screen[data-theme="gauge"] .d-brow {
+  grid-template-columns: auto minmax(0, 1fr);
+  align-content: center;
+  gap: 3px 6px;
+  height: auto;
+  padding: 0 12px;
+  border-radius: 11px;
+  background: var(--d-surface);
 }
 
-@keyframes blink {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.15; }
+.screen[data-theme="gauge"] .d-brow > span { height: auto; margin: 0; background: none; box-shadow: none; line-height: 1.2; }
+.screen[data-theme="gauge"] .d-blabel { font-size: var(--medium); font-weight: 600; }
+.screen[data-theme="gauge"] .d-bkeys { grid-area: 2 / 1 / 3 / 3; }
+.screen[data-theme="gauge"] .d-bmode { grid-area: 1 / 2; text-align: right; }
+.screen[data-theme="gauge"] .d-brow.pressed { background: var(--accent); }
+.screen[data-theme="gauge"] .d-brow.pressed > span { color: var(--ink); }
+
+.screen[data-theme="gauge"] .d-active { inset: 0; }
+.screen[data-theme="gauge"] .d-card { top: 36px; left: 150px; width: 156px; height: 112px; background: none; box-shadow: none; color: var(--d-text); }
+.screen[data-theme="gauge"] .d-card::before { content: "Active"; font-size: var(--small); color: var(--tint); }
+.screen[data-theme="gauge"] .d-aname { top: 18px; left: 0; right: 0; height: 68px; }
+.screen[data-theme="gauge"] .d-aname.long { font-size: var(--medium); line-height: 1.3; }
+.screen[data-theme="gauge"] .d-ameta { left: 0; right: 0; bottom: 6px; justify-content: start; gap: 12px; font-size: var(--small); color: var(--d-dim); white-space: nowrap; opacity: 1; }
+.screen[data-theme="gauge"] .d-abar { display: none; }
+.screen[data-theme="gauge"] .d-ring { position: absolute; top: 36px; left: 18px; display: grid; place-content: center; width: 112px; height: 112px; text-align: center; }
+.screen[data-theme="gauge"] .d-astop { border-radius: 22px; background: var(--d-surface); }
+.screen[data-theme="gauge"] .d-astop .d-elapsed { display: none; }
+.screen[data-theme="gauge"] .d-akey { border-radius: 16px; background: var(--accent); box-shadow: none; color: var(--ink); }
+.screen:not([data-theme="gauge"]) .d-ameta .d-elapsed { display: none; }
+.screen[data-theme="gauge"] .d-ameta .d-elapsed { margin: 0; }
+.screen[data-theme="gauge"] #dActiveLine { display: none; }
+
+.d-ring svg { position: absolute; inset: 0; transform: rotate(-90deg); fill: none; stroke: var(--d-surface); stroke-width: 10; }
+.d-ring circle + circle { stroke: var(--accent); }
+.d-ring b { font-size: var(--large); font-weight: 600; }
+.d-ring span { margin-top: 3px; font-size: var(--small); color: var(--d-dim); }
+
+.swatches { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.swatch {
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 1px solid var(--hair);
+  border-radius: 50%;
+  background: var(--swatch);
+  cursor: pointer;
 }
 
-.blink { animation: blink 1s step-end infinite; }
+.swatch[aria-checked="true"] { outline: 2px solid var(--text); outline-offset: 2px; }
+.swatch:disabled { opacity: 0.5; cursor: default; }
 
 .mirror-caption {
   margin-top: 8px;
@@ -1686,7 +1615,6 @@ input:disabled { opacity: 0.5; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .blink { animation: none; }
   .toast { animation: none; }
 }
 
@@ -1730,21 +1658,20 @@ input:disabled { opacity: 0.5; }
       <div class="mirror-wrap off" id="mirrorWrap">
         <div class="screen" id="screen" aria-hidden="true">
           <div class="d-top">
-            <span class="d-wordmark">CORE MACRO</span>
-            <span class="d-mode" id="dMode" hidden>BIND</span>
+            <span class="d-title" id="dTitle">Macros</span><span class="d-place" id="dPlace"></span>
             <span class="d-dots">
-              <span class="d-dot pad" id="dotPad"><i></i>PAD</span>
-              <span class="d-dot web" id="dotWeb"><i></i>WEB</span>
-              <span class="d-dot usb" id="dotUsb"><i></i><span id="dotUsbText">USB</span></span>
+              <span class="d-dot usb" id="dotUsb"><span id="dotUsbText">USB</span></span>
+              <span class="d-dot web" id="dotWeb">Web</span>
+              <span class="d-dot pad" id="dotPad">Pad</span>
             </span>
           </div>
           <div class="d-list" id="dList">
-            <div class="d-row" hidden><span class="d-num"></span><span class="d-name"></span><span class="d-pill" hidden><i class="blink"></i>RUN</span></div>
-            <div class="d-row" hidden><span class="d-num"></span><span class="d-name"></span><span class="d-pill" hidden><i class="blink"></i>RUN</span></div>
-            <div class="d-row" hidden><span class="d-num"></span><span class="d-name"></span><span class="d-pill" hidden><i class="blink"></i>RUN</span></div>
-            <div class="d-row" hidden><span class="d-num"></span><span class="d-name"></span><span class="d-pill" hidden><i class="blink"></i>RUN</span></div>
+            <div class="d-row" hidden></div>
+            <div class="d-row" hidden></div>
+            <div class="d-row" hidden></div>
+            <div class="d-row" hidden></div>
             <div class="d-empty" id="dEmpty" hidden>No macros yet</div>
-            <div id="dBind" hidden>
+            <div class="d-bind" id="dBind" hidden>
               <div class="d-brow"><span class="d-blabel">UP</span><span class="d-bkeys"></span><span class="d-bmode"></span></div>
               <div class="d-brow"><span class="d-blabel">DOWN</span><span class="d-bkeys"></span><span class="d-bmode"></span></div>
               <div class="d-brow"><span class="d-blabel">LEFT</span><span class="d-bkeys"></span><span class="d-bmode"></span></div>
@@ -1753,20 +1680,21 @@ input:disabled { opacity: 0.5; }
               <div class="d-brow"><span class="d-blabel">B</span><span class="d-bkeys"></span><span class="d-bmode"></span></div>
             </div>
           </div>
-          <div class="d-status idle" id="dStatus">
-            <i class="d-sdot blink" id="dSdot" hidden></i>
-            <div class="d-stext">
-              <div class="d-s1" id="dS1">Pick a macro, press A to run it</div>
-              <div class="d-s2" id="dS2"></div>
-            </div>
-            <span class="d-elapsed" id="dElapsed"></span>
+          <div class="d-panel">
+            <div class="d-note" id="dNote"><b id="dNoteLead"></b><span id="dNoteText"></span></div>
+            <div class="d-foot" id="dFoot"></div>
           </div>
-          <div class="d-foot">
-            <span id="footRun"><span class="d-key">A</span>run</span>
-            <span id="footStop"><span class="d-key">B</span>stop</span>
-            <span id="footPick"><span class="d-key">↕</span>pick</span>
-            <span id="footSetup" hidden><span class="d-key">START</span>setup</span>
-            <span><span class="d-key">SEL</span><span id="footSelText">bind</span></span>
+          <div class="d-active" id="dActive" hidden>
+            <div class="d-ring">
+              <svg viewBox="0 0 112 112"><circle cx="56" cy="56" r="51"/><circle id="dRing" cx="56" cy="56" r="51" pathLength="100"/></svg>
+              <b id="dRingLine"></b><span id="dRingTotal"></span>
+            </div>
+            <div class="d-card">
+              <div class="d-aname" id="dActiveName"></div>
+              <div class="d-ameta"><span id="dActiveLine"></span><span class="d-elapsed"></span><span id="dActiveLoop"></span></div>
+            </div>
+            <div class="d-abar"><i id="dActiveBar"></i></div>
+            <div class="d-astop"><span class="d-akey" id="dActiveKey"></span><span id="dActiveStop">Stop</span><span class="d-elapsed"></span></div>
           </div>
         </div>
       </div>
@@ -2036,6 +1964,25 @@ input:disabled { opacity: 0.5; }
         </div>
       </section>
 
+      <section class="panel" aria-labelledby="lookTitle">
+        <div class="section-head">
+          <h2 id="lookTitle">Look</h2>
+        </div>
+        <p class="panel-intro" id="lookNote" hidden>Update the firmware to change the look of the device screen.</p>
+        <div class="field">
+          <label for="themeInput">Theme</label>
+          <div class="field-row"><select id="themeInput" data-look="theme" disabled></select></div>
+        </div>
+        <div class="field">
+          <label for="fontInput">Font</label>
+          <div class="field-row"><select id="fontInput" data-look="font" disabled></select></div>
+        </div>
+        <div class="field">
+          <span id="colorLabel">Color</span>
+          <div class="swatches" id="colorInput" role="radiogroup" aria-labelledby="colorLabel"></div>
+        </div>
+      </section>
+
       <section class="panel" aria-labelledby="outputTitle">
         <div class="section-head">
           <h2 id="outputTitle">Output</h2>
@@ -2075,9 +2022,9 @@ input:disabled { opacity: 0.5; }
           <tbody>
             <tr><th scope="row">D-pad</th><td>Up and Down pick a macro, Left and Right jump a page</td><td>Each direction sends its binding</td></tr>
             <tr><th scope="row">A</th><td>Runs the picked macro</td><td>Sends its binding</td></tr>
-            <tr><th scope="row">B</th><td>Stops the running macro</td><td>Sends its binding</td></tr>
+            <tr><th scope="row">B</th><td>Stops the active macro. Nothing else works until it stops.</td><td>Sends its binding</td></tr>
             <tr><th scope="row">Select, press</th><td>Switches to Bind mode</td><td>Switches to Macro mode</td></tr>
-            <tr><th scope="row">Select, hold</th><td colspan="2">Opens the device menu: mode, output, screen off and brightness. Up and Down pick a row, Left and Right change it, B closes.</td></tr>
+            <tr><th scope="row">Select, hold</th><td colspan="2">Opens the device menu: mode, output, theme, font, color, screen off and brightness. Up and Down pick a row, Left and Right change it, B closes.</td></tr>
             <tr><th scope="row">Start, press</th><td>Nothing</td><td>Opens binding setup on the device</td></tr>
             <tr><th scope="row">Start, hold</th><td>Nothing</td><td>Opens presets: A loads one, the first row saves the current bindings</td></tr>
           </tbody>
@@ -2152,6 +2099,19 @@ const TRANSFER_TIMEOUT_MS = 15000;
 const CHECK_DEBOUNCE_MS = 400;
 const CONTENT_LIMIT = 24 * 1024;
 const MIRROR_ROWS = 4;
+const LOOK = {
+  theme: { keys: 'Keys', gauge: 'Gauge' },
+  font: { chakra: 'Chakra Petch', rajdhani: 'Rajdhani' },
+  color: {
+    orange: ['#E8502E', '#FFFFFF'],
+    pink: ['#FF5D8F', '#000000'],
+    yellow: ['#FFC83D', '#000000'],
+    green: ['#3FD47C', '#000000'],
+    blue: ['#2F6BFF', '#FFFFFF'],
+    purple: ['#A98BFF', '#000000'],
+    white: ['#F1F2F4', '#000000']
+  }
+};
 const SCREEN_WIDTH = 320;
 const STORAGE_KEY = 'core-macro.last-open';
 const TIMEOUT_MESSAGE = 'Device did not answer. Check the cable and reconnect.';
@@ -2237,12 +2197,8 @@ const EXAMPLES = [
 const els = {};
 for (const node of document.querySelectorAll('[id]')) els[node.id] = node;
 
-const mirrorRows = Array.from(els.dList.querySelectorAll('.d-row')).map(row => ({
-  row,
-  num: row.querySelector('.d-num'),
-  name: row.querySelector('.d-name'),
-  pill: row.querySelector('.d-pill')
-}));
+const mirrorRows = Array.from(els.dList.querySelectorAll('.d-row'));
+const elapsedNodes = Array.from(els.dActive.querySelectorAll('.d-elapsed'));
 
 const bindMirrorRows = Array.from(els.dBind.querySelectorAll('.d-brow')).map(row => ({
   row,
@@ -2279,7 +2235,7 @@ const state = {
   info: null,
   firmware: '',
   firmwareError: false,
-  config: { screenTimeout: 30, brightness: 128, transport: 'usb' },
+  config: { screenTimeout: 30, brightness: 128, transport: 'usb', theme: '', font: '', color: '' },
   scripts: [],
   selected: '',
   run: { state: 'idle', script: '', line: 0, total: 0, loop: 0, loopCount: 0, loopDepth: 0, elapsed: 0, error: '' },
@@ -2592,6 +2548,10 @@ function handleLine(line) {
     ensureSelectedVisible();
     renderMirror();
     updateScriptMarks();
+  } else if (msg.type === 'look') {
+    readLook(msg);
+    renderSettings();
+    renderMirror();
   } else if (msg.type === 'mode') {
     setModeState(msg.mode);
     renderMode();
@@ -2803,6 +2763,7 @@ async function loadConfig() {
     if (typeof reply.screenTimeout === 'number') state.config.screenTimeout = reply.screenTimeout;
     if (typeof reply.brightness === 'number') state.config.brightness = reply.brightness;
     if (typeof reply.transport === 'string') state.config.transport = reply.transport;
+    readLook(reply);
   } catch (err) {
     toast('Could not read the device settings: ' + messageFor(err), 'error');
   }
@@ -2818,13 +2779,63 @@ async function loadInfo() {
   renderInfo();
 }
 
+function readLook(msg) {
+  for (const key of Object.keys(LOOK)) {
+    if (typeof msg[key] === 'string') state.config[key] = msg[key];
+  }
+}
+
+function buildLook() {
+  for (const select of [els.themeInput, els.fontInput]) {
+    const key = select.dataset.look;
+    for (const [id, label] of Object.entries(LOOK[key])) select.add(new Option(label, id));
+    select.addEventListener('change', () => applyConfig({ [key]: select.value }));
+  }
+  const colors = Object.keys(LOOK.color);
+  colors.forEach((id, i) => {
+    const swatch = button('', 'swatch', () => applyConfig({ color: id }));
+    swatch.dataset.color = id;
+    swatch.style.setProperty('--swatch', LOOK.color[id][0]);
+    swatch.setAttribute('role', 'radio');
+    swatch.setAttribute('aria-label', id);
+    swatch.title = id;
+    swatch.addEventListener('keydown', event => {
+      const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
+      if (!step) return;
+      event.preventDefault();
+      const next = els.colorInput.children[(i + step + colors.length) % colors.length];
+      next.focus();
+      next.click();
+    });
+    els.colorInput.appendChild(swatch);
+  });
+}
+
+function renderLook(online) {
+  const supported = online && !!state.config.theme;
+  els.lookNote.hidden = !online || supported;
+  for (const select of [els.themeInput, els.fontInput]) {
+    select.disabled = !supported;
+    if (state.config[select.dataset.look]) select.value = state.config[select.dataset.look];
+  }
+  const current = state.config.color || 'orange';
+  for (const swatch of els.colorInput.children) {
+    const on = swatch.dataset.color === current;
+    swatch.disabled = !supported;
+    swatch.tabIndex = on ? 0 : -1;
+    swatch.setAttribute('aria-checked', String(on));
+  }
+}
+
 async function applyConfig(set) {
   try {
     const reply = await request('config', { set });
     if (typeof reply.screenTimeout === 'number') state.config.screenTimeout = reply.screenTimeout;
     if (typeof reply.brightness === 'number') state.config.brightness = reply.brightness;
     if (typeof reply.transport === 'string') state.config.transport = reply.transport;
+    readLook(reply);
     showSavedNote();
+    renderMirror();
   } catch (err) {
     toast('Could not change the setting: ' + messageFor(err), 'error');
   }
@@ -3650,60 +3661,82 @@ function renderMirror() {
   const run = state.run;
   const online = state.connected;
   els.mirrorWrap.classList.toggle('off', !online);
+  const gauge = state.config.theme === 'gauge';
+  const [accent, ink] = LOOK.color[state.config.color] || LOOK.color.orange;
+  els.screen.dataset.theme = gauge ? 'gauge' : 'keys';
+  els.screen.dataset.font = state.config.font || 'chakra';
+  els.screen.style.setProperty('--accent', accent);
+  els.screen.style.setProperty('--ink', ink);
   els.dotPad.classList.toggle('lit', online && state.device.gamepad);
   els.dotWeb.classList.toggle('lit', online);
   const ble = state.config.transport === 'ble';
   els.dotUsb.classList.toggle('ble', ble);
   els.dotUsbText.textContent = ble ? 'BLE' : 'USB';
   els.dotUsb.classList.toggle('lit', online && (ble ? !!state.device.ready : state.device.usb));
-  const runningName = online && run.state === 'running' ? run.script : '';
   const bind = isBindMode();
-  els.dMode.hidden = !bind;
+  const active = online && run.state === 'running';
+  els.dTitle.textContent = active ? 'Active' : (bind ? 'Bind' : 'Macros');
+  const place = state.scripts.findIndex(item => item.name === state.selected) + 1;
+  els.dPlace.textContent = online && !bind && !active && place ? place + '/' + state.scripts.length : '';
   els.dBind.hidden = !bind;
   els.dEmpty.hidden = !online || bind || state.scripts.length > 0;
-  mirrorRows.forEach((slot, i) => {
-    const index = state.mirrorTop + i;
-    const item = bind ? null : state.scripts[index];
-    slot.row.hidden = !item;
+  mirrorRows.forEach((row, i) => {
+    const index = gauge ? place - 2 + i : state.mirrorTop + i;
+    const item = bind || (gauge && i > 2) ? null : state.scripts[index];
+    row.hidden = !item;
     if (!item) return;
-    slot.row.classList.toggle('sel', item.name === state.selected);
-    slot.num.textContent = String(index + 1);
-    slot.name.textContent = item.name;
-    slot.pill.hidden = item.name !== runningName;
+    row.classList.toggle('sel', item.name === state.selected);
+    row.classList.toggle('first', gauge && i === 1 && index === 0);
+    row.classList.toggle('big', item.name.length <= 18);
+    row.textContent = item.name;
   });
   if (bind) renderBindMirror();
-  els.footRun.hidden = bind;
-  els.footStop.hidden = bind;
-  els.footPick.hidden = bind;
-  els.footSetup.hidden = !bind;
-  els.footSelText.textContent = bind ? 'macros' : 'bind';
+  const hints = bind ? ['Start: setup', 'Hold: presets', 'Select: macros'] : ['A: run', 'Select: bind', 'Hold Select: menu'];
+  els.dFoot.replaceChildren(...hints.map(text => el('span', '', text)));
   const kind = online && !bind ? run.state : 'idle';
-  els.dStatus.className = 'd-status ' + kind;
-  els.dSdot.hidden = kind !== 'running';
-  let primary = 'Pick a macro, press A to run it';
-  let secondary = '';
-  let elapsed = '';
-  if (bind) {
-    primary = 'Gamepad acts as a keyboard';
-    secondary = 'START setup   SELECT macros';
-  } else if (kind === 'running') {
-    primary = run.script;
-    secondary = 'line ' + run.line + '/' + run.total + loopText('   loop ', '/');
-    elapsed = formatElapsed(run.elapsed);
-  } else if (kind === 'finished') {
-    primary = 'Done';
-    secondary = run.script;
+  let lead = '';
+  let note = '';
+  if (online && !bind && ble && !state.device.ready) note = 'Pair with Core Macro over Bluetooth';
+  else if (online && !bind && !ble && !state.device.usb) note = 'Plug USB into a computer';
+  if (kind === 'finished') {
+    lead = 'Done';
+    note = run.script + ' ' + formatElapsed(run.elapsed);
   } else if (kind === 'stopped') {
-    primary = 'Stopped';
-    secondary = run.script;
+    lead = 'Stopped';
+    note = run.script + ' at line ' + run.line;
   } else if (kind === 'error') {
-    primary = 'Error in ' + run.script + ', line ' + run.line;
-    secondary = run.error;
+    lead = 'Error';
+    note = 'line ' + run.line + ': ' + run.error;
   }
-  els.dS1.textContent = primary;
-  els.dS2.textContent = secondary;
-  els.dElapsed.textContent = elapsed;
+  els.dNote.className = 'd-note ' + kind;
+  els.dNoteLead.textContent = lead;
+  els.dNoteText.textContent = note;
+  renderActiveMirror(active, bind);
   els.caption.textContent = captionText();
+}
+
+function renderActiveMirror(active, bind) {
+  els.dActive.hidden = !active;
+  if (!active) return;
+  const run = state.run;
+  const bound = bind ? (state.binds || []).find(b => isMacroBind(b) && b.script === run.script) : null;
+  let key = bind ? '' : 'B';
+  if (bound) key = BIND_LABELS[bound.button].toUpperCase();
+  if (!state.device.gamepad) key = '';
+  const total = Math.max(1, run.total);
+  const percent = Math.min(100, 100 * run.line / total);
+  for (const node of elapsedNodes) node.textContent = formatElapsed(run.elapsed);
+  els.dActiveName.textContent = run.script;
+  els.dActiveName.classList.toggle('long', run.script.length > 20);
+  els.dActiveLine.textContent = 'Line ' + run.line + ' of ' + run.total;
+  els.dActiveLoop.textContent = loopText('Loop ', ' of ');
+  els.dActiveBar.style.width = percent + '%';
+  els.dRing.style.strokeDasharray = percent + ' 100';
+  els.dRingLine.textContent = run.line;
+  els.dRingTotal.textContent = 'of ' + run.total;
+  els.dActiveKey.textContent = key;
+  els.dActiveKey.hidden = !key;
+  els.dActiveStop.textContent = key ? 'Stop' : 'Tap here to stop';
 }
 
 function renderBindMirror() {
@@ -3714,16 +3747,16 @@ function renderBindMirror() {
     const text = bindText(b);
     const toggledOn = (macro || b.mode === 'toggle' || b.mode === 'toggleburst') && padToggled(b.button);
     slot.row.classList.toggle('pressed', padPressed(b.button));
-    slot.keys.textContent = text || 'unbound';
+    slot.keys.textContent = (macro ? b.script : text) || 'unbound';
     slot.keys.classList.toggle('unbound', !text);
-    slot.mode.textContent = toggledOn ? (macro ? 'macro ON' : 'toggle ON') : BIND_WORDS[b.mode];
+    slot.mode.textContent = toggledOn ? 'on' : (text ? BIND_WORDS[b.mode] : '');
     slot.mode.classList.toggle('on', toggledOn);
   });
 }
 
 function captionText() {
   if (!state.connected) return 'Not connected';
-  if (state.mode === 'bind') {
+  if (state.mode === 'bind' && state.run.state !== 'running') {
     const pressed = (state.binds || []).filter(b => bindText(b) && padPressed(b.button));
     if (pressed.length) return 'Pressing ' + pressed.map(b => BIND_LABELS[b.button] + ' (' + bindText(b) + ')').join(', ');
     return 'Bind mode: gamepad sends keys';
@@ -3992,6 +4025,7 @@ function renderEditorActions() {
 
 function renderSettings() {
   const online = state.connected && !state.connecting;
+  renderLook(online);
   els.timeoutInput.disabled = !online;
   els.brightnessInput.disabled = !online;
   if (document.activeElement !== els.timeoutInput) els.timeoutInput.value = String(state.config.screenTimeout);
@@ -4929,6 +4963,7 @@ function init() {
     els.connectBtn.hidden = true;
     els.noSerial.hidden = false;
   }
+  buildLook();
   renderExamples(els.starters);
   renderExamples(els.examples);
   renderCommands();
