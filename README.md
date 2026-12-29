@@ -46,18 +46,29 @@ The page is plain HTML and JavaScript with no build step: `web/index.html` is th
 ## On the device
 
 - **Up / Down** move the highlight, **Left / Right** jump a page.
-- **A** runs the highlighted macro. **B** stops whatever is running.
-- The touch screen works too: tap a row to highlight it, tap it again to run, tap the status card to stop.
+- **A** runs the highlighted macro.
+- While a macro is active its name fills the screen, and everything except stopping is locked: press **B** (or tap the bar at the bottom) to stop it, then pick another one. Any other button only reminds you to stop it first. This includes Select, so the mode and the device menu are out of reach until the macro ends.
+- The touch screen works too: tap a row to highlight it, tap it again to run.
 - The screen turns off after 30 seconds without a button press (configurable from the web page). Macros keep running with the screen off. The first press after that only wakes the screen.
 - Everything held by a macro (keys, mouse buttons) is released when it ends or is stopped.
 
 ## Device menu
 
-Hold **Select** for about a second to open the menu: Mode (macro / bind), Output (USB / Bluetooth), Screen off, Brightness. Up/Down picks a row, Left/Right changes it, B closes. A short Select press still flips the mode directly.
+Hold **Select** for about a second to open the menu: Mode (macro / bind), Output (USB / Bluetooth), Theme, Font, Color, Screen off, Brightness. Up/Down picks a row, Left/Right changes it, B closes. A short Select press still flips the mode directly.
+
+## Look
+
+Three settings change the screen, from the device menu or the web page. They are saved on the device.
+
+- **Theme**: `keys` draws macros and buttons as keycaps; `gauge` shows a ring that fills with the running line and a tile per button.
+- **Font**: `chakra` (Chakra Petch) or `rajdhani`.
+- **Color**: `orange`, `pink`, `yellow`, `green`, `blue`, `purple` or `white`.
+
+The options live in one table in `src/look.cpp`; the web page mirrors it in `LOOK` in `web/index.html`. The fonts in `assets/fonts` are made with `scripts/make_fonts.py` and are licensed under the SIL Open Font License, included next to them.
 
 ## Output: USB or Bluetooth
 
-Keys go out over USB by default. Switch to Bluetooth LE in the device menu or from the web page settings. In Bluetooth mode the device advertises as "Core Macro"; pair it from the computer or phone like any BLE keyboard. The header dot reads USB or BLE and lights when the link is ready. The choice is remembered across reboots. The serial port and web page keep working over USB in both modes.
+Keys go out over USB by default. Switch to Bluetooth LE in the device menu or from the web page settings. In Bluetooth mode the device advertises as "Core Macro"; pair it from the computer or phone like any BLE keyboard. The header reads USB or BLE, in red until the link is ready. The choice is remembered across reboots. The serial port and web page keep working over USB in both modes.
 
 ## Bind mode
 
@@ -67,7 +78,7 @@ Press **Select** on the gamepad to switch between Macro mode and Bind mode (the 
 - **Burst**: the key is tapped repeatedly every N ms while the button is held.
 - **Toggle**: one press holds the key, the next press releases it.
 - **Toggle burst** (`toggleburst`): one press starts tapping the key every N ms, the next press stops it.
-- **Macro** (`macro` with a `script` name): one press runs that macro, the next press stops it. Other buttons keep sending their keys while it runs.
+- **Macro** (`macro` with a `script` name): one press runs that macro, the next press stops it. While it runs the screen shows its name and the button that stops it; other buttons keep sending their keys, but a button bound to another macro is ignored until this one is stopped.
 
 Entering Bind mode stops any running macro and releases all keys; leaving it releases everything again. The mode survives a reboot. Bindings are stored in `/binds.json`.
 
@@ -121,12 +132,12 @@ END
 | `{"cmd":"put","name":"x","content":"..."}` | `valid`, and `error` + `line` when the script has a syntax error (it is still saved) |
 | `{"cmd":"del","name":"x"}` | |
 | `{"cmd":"rename","from":"a","to":"b"}` | |
-| `{"cmd":"run","name":"x"}` | state fields |
+| `{"cmd":"run","name":"x"}` | state fields; refused while a macro is active |
 | `{"cmd":"stop"}` | state fields |
-| `{"cmd":"select","name":"x"}` | moves the highlight on the device |
+| `{"cmd":"select","name":"x"}` | moves the highlight on the device; refused while a macro is active |
 | `{"cmd":"status"}` | state fields |
 | `{"cmd":"check","content":"..."}` | `valid`, `error`, `line` without saving |
-| `{"cmd":"config","set":{"screenTimeout":30,"brightness":150,"transport":"usb"}}` | `screenTimeout` (seconds, 0 = never), `brightness` (5–255), `transport` (`usb` or `ble`) |
+| `{"cmd":"config","set":{"screenTimeout":30,"brightness":150,"transport":"usb","theme":"keys","font":"chakra","color":"orange"}}` | `screenTimeout` (seconds, 0 = never), `brightness` (5–255), `transport` (`usb` or `ble`), `theme`, `font`, `color` (see Look). A change made on the device is pushed as a `look` event |
 | `{"cmd":"info"}` | `fsUsed`, `fsTotal`, `uptime`, `freeHeap`, `scripts` |
 | `{"cmd":"binds"}` | `mode`, `binds: [{button, keys, script, mode, interval}]` for up, down, left, right, a, b; a macro binding has `mode` `macro` and the `script` name |
 | `{"cmd":"binds","set":[{"button":"a","keys":"ctrl+c","mode":"burst","interval":100}, ...]}` | saves all bindings; `mode` is `normal`, `burst` or `toggle`; errors name the button |
@@ -158,6 +169,8 @@ src/
   storage.cpp/.h  LittleFS scripts and config
   serial_api.*    line reader task and JSON transport
   ui.cpp/.h       320x240 screen rendering
+  ui_fonts.cpp/.h loads the embedded screen fonts
+  look.cpp/.h     theme, font and color options
 web/index.html    the manager page (Web Serial)
 web/editor.js     script editor: coloring, suggestions, error checking
 data/macros/      sample scripts for `uploadfs`
