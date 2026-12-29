@@ -37,7 +37,9 @@ The firmware enumerates as a composite USB device: a CDC serial port plus HID ke
 
 Open `web/index.html` in Chrome or Edge (desktop) and click **Connect**, then choose the CoreS3 serial port. From there you can create, edit, rename, delete, run and stop macros, see the live device state (a mirror of the device screen), and change the screen-off timeout and brightness.
 
-The page is a single file with no build step. It talks newline-delimited JSON over the serial port; the protocol is described below.
+The editor colors the script, suggests commands, key names and media keys as you type (Ctrl+Space opens the list any time), marks errors and warnings with an explanation, and highlights the line being run. It works without a device too: write a macro offline, open or download it as a text file, and save it to the device later.
+
+The page is plain HTML and JavaScript with no build step: `web/index.html` is the page and `web/editor.js` the script editor. The command and key tables at the top of `editor.js` mirror `src/macro.cpp` and `src/hid.cpp`; change them together. The page talks newline-delimited JSON over the serial port; the protocol is described below.
 
 ## On the device
 
@@ -155,5 +157,6 @@ src/
   serial_api.*    line reader task and JSON transport
   ui.cpp/.h       320x240 screen rendering
 web/index.html    the manager page (Web Serial)
+web/editor.js     script editor: coloring, suggestions, error checking
 data/macros/      sample scripts for `uploadfs`
 ```

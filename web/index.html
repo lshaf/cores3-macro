@@ -4,23 +4,35 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Core Macro</title>
+<script>
+try {
+  const theme = localStorage.getItem('core-macro.theme');
+  if (theme) document.documentElement.dataset.theme = theme;
+} catch (err) {}
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Chivo:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Chivo:wght@400;500;700&family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
 <style>
 :root {
-  color-scheme: dark;
-  --bg: #1B2129;
-  --surface: #222A34;
-  --editor: #12171D;
-  --hair: #2E3842;
-  --text: #E3E8EE;
-  --muted: #8B97A5;
-  --amber: #F2B544;
+  color-scheme: light dark;
+  --bg: light-dark(#FAFBFC, #171D25);
+  --panel: light-dark(#F1F3F6, #1C232C);
+  --surface: light-dark(#FFFFFF, #28323E);
+  --editor: light-dark(#FFFFFF, #12171D);
+  --hair: light-dark(#CDD4DC, #303B47);
+  --text: light-dark(#1A2330, #E3E8EE);
+  --muted: light-dark(#536072, #98A4B2);
+  --amber: light-dark(#9A5F00, #F2B544);
+  --amber-fill: #F2B544;
   --amber-hover: #F7C565;
-  --green: #3FD47C;
-  --red: #F0565A;
-  --blue: #5AA9FF;
+  --on-amber: #1B2129;
+  --green: light-dark(#0B7A3C, #3FD47C);
+  --red: light-dark(#C22A30, #F4696D);
+  --blue: light-dark(#1C63B8, #6DB2FF);
+  --key: light-dark(#DDE2E8, #35404E);
+  --key-hub: light-dark(#CAD1D9, #28323E);
+  --pick: color-mix(in srgb, var(--amber-fill) 16%, transparent);
   --d-bg: #0F1216;
   --d-panel: #171C22;
   --d-sel: #243244;
@@ -39,18 +51,44 @@
   --font-ui: "Chivo", system-ui, "Segoe UI", Helvetica, Arial, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   --radius: 6px;
+
+  --ed-bg: var(--editor);
+  --ed-gutter-bg: light-dark(#F7F8FA, #151B22);
+  --ed-text: var(--text);
+  --ed-muted: light-dark(#667385, #7F8C9B);
+  --ed-line: var(--hair);
+  --ed-active-line: light-dark(rgba(26, 35, 48, 0.05), rgba(255, 255, 255, 0.045));
+  --ed-selection: light-dark(rgba(28, 99, 184, 0.22), rgba(90, 169, 255, 0.3));
+  --ed-accent: var(--amber);
+  --ed-live: var(--green);
+  --ed-error: var(--red);
+  --ed-warning: light-dark(#A86400, #F2B544);
+  --ed-info: var(--blue);
+  --ed-tok-command: light-dark(#1557A8, #82BAFF);
+  --ed-tok-control: light-dark(#8F5200, #F2B544);
+  --ed-tok-key: light-dark(#0A6B64, #6FD6C4);
+  --ed-tok-number: light-dark(#B03E1C, #F59E7A);
+  --ed-tok-string: light-dark(#3D6B12, #A9DC8C);
+  --ed-tok-comment: light-dark(#667385, #7F8C9B);
+  --ed-tok-button: light-dark(#97297A, #E79AD0);
+  --ed-font: var(--font-mono);
 }
+
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
 
 * { box-sizing: border-box; }
 
-html { background: var(--bg); }
-
 body {
   margin: 0;
-  min-height: 100vh;
+  height: 100vh;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
   background: var(--bg);
   color: var(--text);
-  font: 15px/1.5 var(--font-ui);
+  font: 14px/1.5 var(--font-ui);
   -webkit-font-smoothing: antialiased;
 }
 
@@ -66,13 +104,26 @@ button, input, select, textarea {
   color: inherit;
 }
 
-h1, h2, h3 { margin: 0; font-weight: 500; }
-h1 { font-size: 20px; line-height: 1.2; }
-h2 { font-size: 20px; line-height: 1.3; }
+h1, h2, h3 { margin: 0; }
+h1 { font-size: 17px; font-weight: 700; line-height: 1.2; white-space: nowrap; }
+h2 { font-size: 14px; font-weight: 700; line-height: 1.4; }
 h3 { font-size: 13px; font-weight: 700; line-height: 1.4; }
 p { margin: 0; }
 code { font-family: var(--font-mono); font-size: 0.92em; }
 .mono { font-family: var(--font-mono); }
+
+.i {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.i-solid { fill: currentColor; }
 
 .sr-only {
   position: absolute;
@@ -87,38 +138,22 @@ code { font-family: var(--font-mono); font-size: 0.92em; }
 }
 
 .topbar {
-  display: grid;
-  grid-template-columns: auto auto minmax(0, 1fr) auto;
-  grid-template-areas: "title pill tabs actions";
+  flex: none;
+  display: flex;
   align-items: center;
-  column-gap: 16px;
-  min-height: 60px;
-  padding: 0 24px;
+  gap: 10px;
+  height: 52px;
+  padding: 0 14px 0 16px;
+  background: var(--panel);
   border-bottom: 1px solid var(--hair);
 }
 
-.topbar h1 { grid-area: title; }
-.topbar .pill { grid-area: pill; }
-
-.topbar-right {
-  grid-area: actions;
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  padding: 10px 0;
-}
-
 .tabs {
-  grid-area: tabs;
   align-self: stretch;
   display: flex;
-  gap: 2px;
-  margin-left: 16px;
-  overflow-x: auto;
-  scrollbar-width: none;
+  margin-left: 14px;
+  margin-right: auto;
 }
-
-.tabs::-webkit-scrollbar { display: none; }
 
 .tab {
   position: relative;
@@ -130,30 +165,28 @@ code { font-family: var(--font-mono); font-size: 0.92em; }
   border: 0;
   background: none;
   color: var(--muted);
-  font-size: 14px;
   font-weight: 500;
   white-space: nowrap;
   cursor: pointer;
 }
 
-.tab:hover { color: var(--text); }
+.tab:hover, .tab[aria-selected="true"] { color: var(--text); }
 .tab:focus-visible { outline-offset: -6px; }
-.tab[aria-selected="true"] { color: var(--text); }
 
 .tab[aria-selected="true"]::after {
   content: "";
   position: absolute;
   left: 14px;
   right: 14px;
-  bottom: 0;
-  height: 2px;
-  border-radius: 2px 2px 0 0;
-  background: var(--amber);
+  bottom: -1px;
+  height: 3px;
+  background: var(--amber-fill);
 }
 
-.tab-dot {
-  width: 7px;
-  height: 7px;
+.tab-dot, .editor-dirty, .binds-dirty {
+  flex: none;
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
   background: var(--amber);
 }
@@ -162,119 +195,123 @@ code { font-family: var(--font-mono); font-size: 0.92em; }
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 4px 10px 4px 8px;
-  border: 1px solid var(--hair);
-  border-radius: 999px;
+  margin-right: 4px;
   font-size: 13px;
   color: var(--muted);
   white-space: nowrap;
 }
 
 .pill i {
-  width: 8px;
-  height: 8px;
+  width: 9px;
+  height: 9px;
   border-radius: 50%;
-  background: var(--d-unlit);
+  border: 2px solid var(--muted);
 }
 
 .pill.on { color: var(--text); }
-.pill.on i { background: var(--green); }
-.pill.busy i { background: var(--amber); }
+.pill.on i { background: var(--green); border-color: var(--green); }
+.pill.busy i { background: var(--amber); border-color: var(--amber); }
 
 .seg {
   display: inline-flex;
   padding: 2px;
-  border: 1px solid var(--hair);
-  border-radius: 999px;
+  border-radius: var(--radius);
+  background: var(--key);
 }
 
-.seg.off { opacity: 0.45; }
+.seg.off { opacity: 0.55; }
 
 .seg button {
   height: 24px;
-  padding: 0 12px;
+  padding: 0 10px;
   border: 0;
-  border-radius: 999px;
+  border-radius: 4px;
   background: transparent;
   color: var(--muted);
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 500;
   cursor: pointer;
 }
 
 .seg button:hover:not(:disabled) { color: var(--text); }
 .seg button:disabled { cursor: default; }
-
-.seg button.on {
-  background: var(--surface);
-  color: var(--text);
-}
+.seg button.on { background: var(--editor); color: var(--text); }
 
 .no-serial {
-  max-width: 44ch;
+  flex: none;
+  padding: 8px 16px;
+  background: var(--pick);
+  border-bottom: 1px solid var(--hair);
   font-size: 13px;
-  color: var(--muted);
 }
 
 .shell {
+  flex: 1;
+  min-height: 0;
   display: grid;
-  grid-template-columns: 300px minmax(0, 1fr);
-  gap: 28px;
-  align-items: start;
-  padding: 24px;
+  grid-template-columns: 288px minmax(0, 1fr);
 }
 
-.rail {
-  position: sticky;
-  top: 24px;
+.side {
   display: flex;
   flex-direction: column;
-  gap: 16px;
-  min-width: 0;
+  min-height: 0;
+  background: var(--panel);
+  border-right: 1px solid var(--hair);
 }
+
+.side-device { flex: none; padding: 12px; }
 
 .rail-controls {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding-top: 14px;
-  border-top: 1px solid var(--hair);
+  gap: 6px;
+  margin-top: 8px;
 }
 
 .control {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 6px 12px;
+  gap: 12px;
   font-size: 13px;
   color: var(--muted);
 }
 
-.rail .device-info { margin-top: 4px; }
+.side-list {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--hair);
+}
 
-.workspace { min-width: 0; }
+.side-list .section-head { padding: 8px 8px 8px 12px; margin: 0; }
+.side-list .scripts { flex: 0 1 auto; min-height: 0; overflow-y: auto; }
+.side-list .empty { padding: 4px 12px 12px; }
 
 .section-head {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 8px;
   margin-bottom: 10px;
 }
 
 .section-head h2 { flex: 1; }
-.section-head .count { font-size: 14px; color: var(--muted); font-weight: 400; }
+.section-head .count { color: var(--muted); font-weight: 400; }
+
+.workspace { min-width: 0; min-height: 0; display: grid; }
 
 .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: 7px;
   height: 32px;
   padding: 0 12px;
   border: 1px solid var(--hair);
   border-radius: var(--radius);
-  background: transparent;
+  background: var(--editor);
   color: var(--text);
   font-size: 13px;
   font-weight: 500;
@@ -283,16 +320,12 @@ code { font-family: var(--font-mono); font-size: 0.92em; }
 }
 
 .btn:hover:not(:disabled) { border-color: var(--muted); }
-
-.btn:disabled {
-  opacity: 0.45;
-  cursor: default;
-}
+.btn:disabled { opacity: 0.5; cursor: default; }
 
 .btn-primary {
-  background: var(--amber);
-  border-color: var(--amber);
-  color: #1B2129;
+  background: var(--amber-fill);
+  border-color: var(--amber-fill);
+  color: var(--on-amber);
 }
 
 .btn-primary:hover:not(:disabled) {
@@ -300,22 +333,16 @@ code { font-family: var(--font-mono); font-size: 0.92em; }
   border-color: var(--amber-hover);
 }
 
-.btn-danger {
-  border-color: var(--red);
-  color: var(--red);
-}
+.btn-danger { color: var(--red); }
+.btn-danger:hover:not(:disabled) { border-color: var(--red); }
+.btn-sm { height: 26px; padding: 0 8px; font-size: 12px; }
 
-.btn-danger:hover:not(:disabled) {
-  background: var(--red);
-  border-color: var(--red);
-  color: #FFFFFF;
-}
-
-.btn-sm {
-  height: 26px;
-  padding: 0 8px;
-  font-size: 12px;
-}
+.btn-quiet { border-color: transparent; background: transparent; color: var(--muted); }
+.btn-quiet:hover:not(:disabled) { border-color: transparent; background: var(--key); color: var(--text); }
+.btn-quiet[aria-expanded="true"] { background: var(--key); color: var(--text); }
+.btn-quiet.btn-danger:hover:not(:disabled) { color: var(--red); }
+.btn-icon { width: 32px; padding: 0; }
+.btn-icon.btn-sm { width: 26px; }
 
 .mirror-wrap {
   position: relative;
@@ -610,55 +637,52 @@ code { font-family: var(--font-mono); font-size: 0.92em; }
 .blink { animation: blink 1s step-end infinite; }
 
 .mirror-caption {
-  min-height: 20px;
   margin-top: 8px;
   font-size: 13px;
-  color: var(--muted);
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.scripts {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  border-top: 1px solid var(--hair);
-}
+.scripts { list-style: none; margin: 0; padding: 0; }
 
-.script { border-bottom: 1px solid var(--hair); }
+.script { position: relative; }
+.script-line { display: flex; align-items: center; }
 
 .script-open {
-  position: relative;
+  flex: 1;
+  min-width: 0;
   display: flex;
   align-items: center;
   gap: 8px;
   width: 100%;
-  padding: 8px 8px 8px 12px;
+  height: 34px;
+  padding: 0 8px 0 14px;
   border: 0;
-  border-radius: 0;
   background: none;
   color: var(--text);
-  font-size: 14px;
   text-align: left;
   cursor: pointer;
 }
 
 .script-open:disabled { cursor: default; color: var(--muted); }
 .script-open:focus-visible { outline-offset: -2px; }
-.script.active .script-open { background: var(--surface); }
+.script:hover, .script.confirming { background: var(--key); }
+.script.active, .script.target { background: var(--surface); }
+.script.active .script-name, .script.target .script-name { font-weight: 700; }
 .script.draft .script-open { cursor: default; }
 
-.script.selected .script-open::before,
-.script.target .script-open::before {
+.script.active::before, .script.target::before {
   content: "";
   position: absolute;
+  z-index: 1;
   left: 0;
-  top: 6px;
-  bottom: 6px;
+  top: 0;
+  bottom: 0;
   width: 3px;
-  border-radius: 2px;
-  background: var(--amber);
+  background: var(--amber-fill);
 }
-
-.script.target .script-open { background: var(--surface); }
 
 .script-name {
   flex: 1;
@@ -668,94 +692,70 @@ code { font-family: var(--font-mono); font-size: 0.92em; }
   text-overflow: ellipsis;
 }
 
-.script-sub {
-  font-size: 12px;
-  color: var(--muted);
-}
-
-.script-size {
-  font-family: var(--font-mono);
-  font-size: 12px;
-  color: var(--muted);
-}
+.script-sub { font-size: 12px; color: var(--muted); }
+.script-size { font-size: 12px; color: var(--muted); }
 
 .tag {
   flex: none;
   padding: 0 6px;
   border: 1px solid var(--hair);
-  border-radius: 999px;
+  border-radius: 4px;
   font-size: 11px;
   line-height: 16px;
   color: var(--muted);
   white-space: nowrap;
 }
 
-.tag-active {
-  border-color: rgba(63, 212, 124, 0.5);
-  color: var(--green);
-}
+.tag-active { border-color: currentColor; color: var(--green); }
 
 .run-dot, .dirty-dot {
   display: none;
   flex: none;
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
 }
 
-.run-dot { width: 8px; height: 8px; background: var(--green); }
-.dirty-dot { width: 7px; height: 7px; background: var(--amber); }
-.script.running .run-dot { display: inline-block; }
-.script.dirty .dirty-dot { display: inline-block; }
+.run-dot { background: var(--green); }
+.dirty-dot { background: var(--amber); }
+.script.running .run-dot, .script.dirty .dirty-dot { display: inline-block; }
+
+.row-tools { display: none; flex: none; padding-right: 6px; }
+.script:hover .row-tools, .script:focus-within .row-tools, .script.running .row-tools { display: flex; }
+.script:hover .script-size, .script:focus-within .script-size, .script.running .script-size { display: none; }
 
 .script-actions {
   display: none;
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
-  padding: 0 8px 8px 12px;
+  padding: 0 8px 10px 14px;
   font-size: 13px;
 }
 
-.script.active .script-actions,
-.script.target .script-actions,
-.script.confirming .script-actions,
-.script:focus-within .script-actions { display: flex; }
+.script.target .script-actions, .script.confirming .script-actions { display: flex; }
+.script .confirm-strip { padding: 0 8px 10px 14px; }
 
-.script.active .script-actions,
-.script.target .script-actions { background: var(--surface); }
+.rename { display: flex; flex-direction: column; gap: 6px; padding: 8px 12px; }
 
-.script .confirm-strip {
-  padding: 0 8px 8px 12px;
-  background: var(--surface);
-}
-
-.rename {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 8px 12px;
-}
-
-.rename-input {
+.rename-input, .ref-search {
   width: 100%;
   height: 30px;
   padding: 0 8px;
   border: 1px solid var(--hair);
   border-radius: var(--radius);
   background: var(--editor);
-  font-size: 14px;
 }
 
 .rename-hint { font-size: 12px; color: var(--red); }
 .rename-actions { display: flex; gap: 6px; }
-
-.empty {
-  padding: 12px 0;
-  font-size: 14px;
-  color: var(--muted);
-}
+.empty { font-size: 13px; color: var(--muted); }
 
 .device-info {
-  font-family: var(--font-mono);
+  flex: none;
+  margin-top: auto;
+  padding: 8px 12px;
+  border-top: 1px solid var(--hair);
   font-size: 12px;
   color: var(--muted);
 }
@@ -763,232 +763,225 @@ code { font-family: var(--font-mono); font-size: 0.92em; }
 .device-info:empty { display: none; }
 
 .macros {
+  min-height: 0;
   display: grid;
-  grid-template-columns: 240px minmax(0, 1fr) 300px;
-  grid-template-areas: "list editor ref";
-  gap: 24px;
-  align-items: start;
+  grid-template-columns: minmax(0, 1fr) 320px;
 }
 
-.macros.ref-closed { grid-template-columns: 240px minmax(0, 1fr) auto; }
+.macros.ref-closed { grid-template-columns: minmax(0, 1fr); }
 
-.macro-list { grid-area: list; min-width: 0; }
-.editor { grid-area: editor; min-width: 0; }
-.ref { grid-area: ref; min-width: 0; }
-
-.editor-empty {
+.editor {
+  min-width: 0;
+  min-height: 0;
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  gap: 14px;
-  padding: 40px 24px;
-  border: 1px dashed var(--hair);
-  border-radius: var(--radius);
-  color: var(--muted);
+  background: var(--editor);
 }
 
-.editor-body {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.editor-head {
+.filebar {
+  flex: none;
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: 6px;
+  padding: 9px 10px 9px 16px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--hair);
 }
+
+.file-name {
+  flex: 1 1 160px;
+  min-width: 120px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.file-none { color: var(--muted); }
 
 .name-input {
-  flex: 1;
-  min-width: 160px;
-  padding: 4px 0;
-  border: 0;
-  border-bottom: 1px solid transparent;
-  border-radius: 0;
+  flex: 0 1 auto;
+  field-sizing: content;
+  min-width: 90px;
+  max-width: 100%;
+  height: 32px;
+  margin-left: -8px;
+  padding: 0 8px;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
   background: transparent;
-  font-size: 20px;
-  font-weight: 500;
+  font-size: 16px;
+  font-weight: 700;
 }
 
-.name-input:hover { border-bottom-color: var(--hair); }
-.name-input:focus-visible { outline: none; border-bottom-color: var(--amber); }
-.name-input.invalid { border-bottom-color: var(--red); }
+.name-input:hover { border-color: var(--hair); }
+.name-input:focus-visible { outline: none; border-color: var(--amber); background: var(--editor); }
+.name-input.invalid { border-color: var(--red); }
 
-.editor-dirty, .binds-dirty {
-  flex: none;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--amber);
+.editor-actions, .confirm-strip {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
 }
 
-.size-readout {
-  margin-left: auto;
-  font-family: var(--font-mono);
-  font-size: 12px;
-  color: var(--muted);
-}
-
-.size-readout.over { color: var(--red); }
+.confirm-strip { font-size: 13px; }
 
 .name-hint {
-  margin-top: -4px;
+  flex: none;
+  padding: 6px 16px;
+  border-bottom: 1px solid var(--hair);
+  background: var(--panel);
   font-size: 13px;
   color: var(--muted);
 }
 
 .name-hint.err { color: var(--red); }
 
-.code {
-  display: flex;
-  height: 62vh;
-  min-height: 340px;
-  overflow: hidden;
-  border: 1px solid var(--hair);
-  border-radius: var(--radius);
-  background: var(--editor);
-}
-
-.code:focus-within { border-color: var(--amber); }
-
-.gutter {
-  flex: none;
-  width: 48px;
-  padding: 12px 0;
-  overflow: hidden;
-  border-right: 1px solid var(--hair);
-  font: 13px/20px var(--font-mono);
-  color: var(--muted);
-  text-align: right;
-  user-select: none;
-}
-
-.gutter div {
-  height: 20px;
-  padding-right: 10px;
-}
-
-.gutter .live {
-  color: var(--amber);
-  box-shadow: inset 3px 0 0 var(--amber);
-}
-
-.gutter .err {
-  background: rgba(240, 86, 90, 0.18);
-  color: var(--red);
-  box-shadow: inset 3px 0 0 var(--red);
-}
-
-.src {
+.editor-body {
   flex: 1;
-  min-width: 0;
-  padding: 12px 14px;
-  border: 0;
-  outline: none;
-  resize: none;
-  background: transparent;
-  color: var(--text);
-  font: 13px/20px var(--font-mono);
-  white-space: pre;
-  overflow: auto;
-  tab-size: 2;
-}
-
-.status-line {
+  min-height: 0;
   display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 20px;
-  font-size: 13px;
-  color: var(--muted);
+  flex-direction: column;
 }
 
-.status-line.ok { color: var(--green); }
+.code { flex: 1; min-height: 0; }
 
-.status-err {
-  padding: 0;
+.problems {
+  flex: none;
+  height: 132px;
+  overflow-y: auto;
+  border-top: 1px solid var(--hair);
+  background: var(--panel);
+}
+
+.problems .empty { padding: 10px 16px; }
+.problems ul { list-style: none; margin: 0; padding: 4px 0; }
+
+.problem {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  width: 100%;
+  padding: 4px 16px;
   border: 0;
   background: none;
-  color: var(--red);
   font-size: 13px;
   text-align: left;
-  text-decoration: underline dotted;
-  text-underline-offset: 3px;
   cursor: pointer;
 }
 
-.editor-actions, .confirm-strip {
+.problem:hover { background: var(--key); }
+.problem:focus-visible { outline-offset: -2px; }
+.problem b { flex: none; width: 58px; font-weight: 500; }
+.problem span { flex: none; width: 56px; color: var(--muted); }
+.sev-error { color: var(--red); }
+.sev-warning { color: var(--amber); }
+.sev-info { color: var(--blue); }
+
+.statusbar {
+  flex: none;
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.editor-actions .spacer { flex: 1; }
-.shortcuts { font-size: 12px; color: var(--muted); }
-.confirm-strip { font-size: 13px; }
-
-.ref-intro {
-  max-width: 60ch;
-  font-size: 13px;
-  color: var(--muted);
-}
-
-.ref-group { margin-top: 16px; }
-
-.ref-list { margin: 0; }
-
-.ref-list dt {
-  margin-top: 8px;
-  font-family: var(--font-mono);
+  gap: 18px;
+  min-height: 30px;
+  padding: 0 16px 0 6px;
+  border-top: 1px solid var(--hair);
+  background: var(--panel);
   font-size: 12.5px;
-  color: var(--text);
-}
-
-.ref-list dd {
-  margin: 2px 0 0;
-  max-width: 60ch;
-  font-size: 13px;
-  line-height: 1.45;
   color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
-.keys {
-  max-width: 60ch;
-  font-size: 12.5px;
-  line-height: 1.6;
-  color: var(--muted);
+.statusbar .btn { font-size: 12.5px; }
+.statusbar .check-note { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.check-note.ok, .problems-toggle.ok { color: var(--green); }
+.check-note.live { color: var(--green); font-weight: 700; }
+.problems-toggle.err { color: var(--red); }
+.problems-toggle.warn { color: var(--amber); }
+.size-readout.over { color: var(--red); }
+
+.editor-empty {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: clamp(24px, 6vh, 64px) clamp(16px, 5vw, 64px);
 }
 
-.keys + .keys { margin-top: 8px; }
-.keys code { color: var(--text); }
+.editor-empty h2 { font-size: 26px; line-height: 1.2; }
+.editor-empty > p { max-width: 60ch; margin-top: 8px; color: var(--muted); }
+.empty-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 20px 0 36px; }
 
-.example {
-  margin-top: 8px;
-  padding: 8px 10px;
-  border: 1px solid var(--hair);
-  border-radius: var(--radius);
+.starters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+  gap: 28px;
+  max-width: 1080px;
+  margin-top: 12px;
 }
 
-.example-head {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.example-head span { flex: 1; font-size: 13px; }
+.example-head { display: flex; align-items: center; gap: 8px; min-height: 28px; }
+.example-head span { flex: 1; font-weight: 500; }
 
 .example pre {
   margin: 6px 0 0;
+  padding: 10px 12px;
   overflow-x: auto;
-  font: 12px/1.5 var(--font-mono);
-  color: var(--muted);
-  white-space: pre;
+  border-left: 3px solid var(--hair);
+  background: var(--ed-gutter-bg);
+  font: 12.5px/1.6 var(--font-mono);
 }
 
-.ref.closed .ref-body { display: none; }
+.ref {
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--panel);
+  border-left: 1px solid var(--hair);
+}
+
+.ref.closed { display: none; }
+.ref-top { flex: none; padding: 9px 10px 10px 16px; border-bottom: 1px solid var(--hair); }
+.ref-top .section-head { margin-bottom: 6px; min-height: 32px; }
+.ref-body { flex: 1; min-height: 0; overflow-y: auto; padding: 0 16px 24px; }
+.ref-group { margin-top: 18px; }
+.ref-group .example { margin-top: 10px; }
+
+.cmd {
+  display: block;
+  width: calc(100% + 16px);
+  margin: 2px -8px 0;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+
+.cmd:hover { background: var(--key); }
+.cmd code { display: block; font-size: 12.5px; }
+.cmd span.doc { display: block; margin-top: 2px; font-size: 13px; line-height: 1.45; color: var(--muted); }
+
+.key-chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
+
+.key-chip {
+  padding: 1px 6px;
+  border: 1px solid var(--hair);
+  border-radius: 4px;
+  background: var(--editor);
+  color: var(--ed-tok-key);
+  font: 12px/1.6 var(--font-mono);
+  cursor: pointer;
+}
+
+.key-chip:hover { border-color: currentColor; }
+
+.shortcuts { display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px; margin: 8px 0 0; font-size: 13px; }
+.shortcuts dt { font-family: var(--font-mono); font-size: 12px; line-height: 1.6; }
+.shortcuts dd { margin: 0; color: var(--muted); }
 
 .saved-note { font-size: 12px; color: var(--green); }
 
@@ -1021,13 +1014,6 @@ input[type="range"] {
 }
 
 input:disabled { opacity: 0.5; }
-
-.binds-ws {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 300px;
-  gap: 28px;
-  align-items: start;
-}
 
 .bind-main {
   min-width: 0;
@@ -1086,7 +1072,7 @@ input:disabled { opacity: 0.5; }
     radial-gradient(circle at calc(100% - 14px) 14px, var(--hair) 3px, transparent 3.5px),
     radial-gradient(circle at 14px calc(100% - 14px), var(--hair) 3px, transparent 3.5px),
     radial-gradient(circle at calc(100% - 14px) calc(100% - 14px), var(--hair) 3px, transparent 3.5px),
-    var(--surface);
+    var(--panel);
 }
 
 .dpad {
@@ -1097,7 +1083,7 @@ input:disabled { opacity: 0.5; }
 
 .dpad-hub {
   grid-area: 2 / 2;
-  background: radial-gradient(circle, #252D38 0 30%, var(--d-keycap) 31%);
+  background: radial-gradient(circle, var(--key-hub) 0 30%, var(--key) 31%);
 }
 
 .pk {
@@ -1110,7 +1096,7 @@ input:disabled { opacity: 0.5; }
   min-width: 0;
   padding: 6px 8px;
   border: 0;
-  background: var(--d-keycap);
+  background: var(--key);
   color: var(--text);
   text-align: center;
   cursor: pointer;
@@ -1140,7 +1126,7 @@ input:disabled { opacity: 0.5; }
   line-height: 1.2;
 }
 
-.pk-keys.unbound { color: var(--d-dim); }
+.pk-keys.unbound { color: var(--muted); }
 
 .pk-mode {
   max-width: 100%;
@@ -1161,7 +1147,7 @@ input:disabled { opacity: 0.5; }
 
 .pk[aria-checked="true"] .pk-name { color: var(--amber); }
 
-.pk.pressed { background: var(--d-green-tint); }
+.pk.pressed { background: color-mix(in srgb, var(--green) 22%, var(--key)); }
 .pk.pressed .pk-name, .pk.pressed .pk-keys { color: var(--green); }
 
 .pk-on {
@@ -1171,7 +1157,7 @@ input:disabled { opacity: 0.5; }
   padding: 0 5px;
   border-radius: 999px;
   background: var(--green);
-  color: var(--d-bg);
+  color: var(--editor);
   font-size: 9.5px;
   font-weight: 700;
   line-height: 14px;
@@ -1219,11 +1205,11 @@ input:disabled { opacity: 0.5; }
   width: 46px;
   height: 14px;
   margin-bottom: 4px;
-  border: 1px dashed var(--d-dim);
+  border: 1px dashed var(--muted);
   border-radius: 999px;
 }
 
-.sys small { font-size: 11px; color: var(--d-dim); }
+.sys small { font-size: 11px; color: var(--muted); }
 
 @container pad (max-width: 599px) {
   .pad-face { justify-content: space-around; column-gap: 12px; }
@@ -1334,7 +1320,7 @@ input:disabled { opacity: 0.5; }
 .radio-seg label:hover input:not(:disabled) + span { color: var(--text); }
 
 .radio-seg input:checked + span {
-  background: var(--surface);
+  background: var(--key);
   color: var(--text);
 }
 
@@ -1356,7 +1342,7 @@ input:disabled { opacity: 0.5; }
   font-size: 14px;
 }
 
-.bind-keys::placeholder { color: var(--d-dim); }
+.bind-keys::placeholder { color: var(--muted); }
 .bind-keys:focus-visible { outline: none; border-color: var(--amber); }
 
 .bind-script { width: 100%; }
@@ -1461,8 +1447,8 @@ input:disabled { opacity: 0.5; }
 }
 
 .summary tbody tr { cursor: pointer; }
-.summary tbody tr:hover td { background: rgba(34, 42, 52, 0.6); }
-.summary tr.sel td { background: var(--surface); }
+.summary tbody tr:hover td { background: var(--key); }
+.summary tr.sel td { background: var(--pick); }
 
 .sum-btn {
   position: relative;
@@ -1503,16 +1489,11 @@ input:disabled { opacity: 0.5; }
 .sum-keys.unbound, .sum-mode { color: var(--muted); }
 .sum-mode.on { color: var(--green); }
 
-.presets-panel { min-width: 0; }
-.presets-panel .section-head { flex-wrap: wrap; }
-.preset-new { padding: 0 0 10px; }
-.preset-tools { margin-bottom: 12px; }
-
 .settings-ws {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-content: start;
   gap: 36px 40px;
-  max-width: 1000px;
 }
 
 .panel {
@@ -1652,112 +1633,87 @@ input:disabled { opacity: 0.5; }
   margin-top: 18px;
 }
 
-@media (min-width: 1280px) {
-  .ref.open {
-    position: sticky;
-    top: 24px;
-    max-height: calc(100vh - 48px);
-    overflow-y: auto;
-    padding-right: 4px;
-  }
-  .ref.closed .section-head { margin: 0; }
-  .ref.closed .section-head h2 {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
-    white-space: nowrap;
-  }
-  .ref.closed .ref-toggle {
-    writing-mode: vertical-rl;
-    width: 32px;
-    height: auto;
-    padding: 12px 0;
-  }
+.binds-ws, .settings-ws { min-height: 0; overflow-y: auto; padding: 24px clamp(16px, 3vw, 36px) 40px; }
+.binds-ws { display: block; }
+.bind-main { max-width: 1120px; }
+#bindTitle, .settings-ws h2 { font-size: 18px; }
+.preset-tools { padding: 0 12px 10px; }
+.preset-new { padding: 0; }
+.bind-problem { margin-top: 6px; font-size: 13px; color: var(--red); }
+
+@media (max-width: 1199px) {
+  .macros { grid-template-columns: minmax(0, 1fr) 280px; }
 }
 
-@media (max-width: 1279px) {
-  .shell { grid-template-columns: 260px minmax(0, 1fr); gap: 24px; }
-  .macros, .macros.ref-closed {
-    grid-template-columns: 220px minmax(0, 1fr);
-    grid-template-areas:
-      "list editor"
-      "list ref";
-  }
-  .binds-ws { grid-template-columns: minmax(0, 1fr) 260px; gap: 24px; }
+@media (max-width: 1399px) {
+  .editor-actions .label { display: none; }
 }
 
-@media (max-width: 1079px) {
-  .binds-ws { grid-template-columns: minmax(0, 1fr); gap: 32px; }
-}
-
-@media (max-width: 959px) {
-  .shell {
-    grid-template-columns: minmax(0, 1fr);
-    padding: 16px;
-  }
-  .rail {
-    position: static;
-    display: grid;
-    grid-template-columns: minmax(0, 320px) minmax(0, 1fr);
-    gap: 16px 24px;
-    align-items: start;
-  }
-  .rail-controls { padding-top: 0; border-top: 0; }
-}
-
-@media (max-width: 719px) {
-  .topbar {
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    grid-template-areas:
-      "title pill actions"
-      "tabs tabs tabs";
-    padding: 0 16px;
-  }
-  .topbar .pill { justify-self: start; }
-  .tabs { margin: 0 -16px; padding: 0 2px; border-top: 1px solid var(--hair); min-height: 44px; }
-  .macros, .macros.ref-closed {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-areas:
-      "list"
-      "editor"
-      "ref";
-  }
-  .settings-ws { grid-template-columns: minmax(0, 1fr); }
-  .code { height: 50vh; min-height: 260px; }
+@media (max-width: 899px) {
+  body { height: auto; min-height: 100dvh; overflow: visible; }
+  .topbar { flex-wrap: wrap; height: auto; padding: 10px 14px 0; }
+  .topbar h1 { margin-right: auto; }
+  .tabs { order: 9; flex: 1 0 100%; height: 42px; margin: 0 -14px; border-top: 1px solid var(--hair); }
+  .shell { display: block; }
+  .side { border-right: 0; border-bottom: 1px solid var(--hair); }
+  .side-device { display: grid; grid-template-columns: minmax(0, 260px) minmax(0, 1fr); gap: 4px 16px; }
+  .side-list .scripts { max-height: 240px; }
+  .macros, .macros.ref-closed { display: block; }
+  .code { flex: none; height: 56vh; min-height: 280px; }
+  .ref { border-left: 0; border-top: 1px solid var(--hair); }
+  .ref-body { overflow: visible; }
+  .binds-ws, .settings-ws { overflow: visible; }
 }
 
 @media (max-width: 599px) {
-  .rail { grid-template-columns: minmax(0, 1fr); }
-  .rail-controls { padding-top: 14px; border-top: 1px solid var(--hair); }
+  .side-device { grid-template-columns: minmax(0, 1fr); }
+  .settings-ws { grid-template-columns: minmax(0, 1fr); }
   .controls-table tbody th { white-space: normal; }
+  .statusbar { flex-wrap: wrap; gap: 2px 14px; padding-block: 4px; }
+  .pill { font-size: 0; gap: 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .blink { animation: none; }
   .toast { animation: none; }
 }
+
+@media (hover: none) {
+  .script.active .row-tools { display: flex; }
+  .script.active .script-size { display: none; }
+}
 </style>
 </head>
 <body>
+<svg hidden aria-hidden="true">
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z"/></symbol>
+  <symbol id="i-stop" viewBox="0 0 24 24"><path d="M6 6h12v12H6z"/></symbol>
+  <symbol id="i-save" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></symbol>
+  <symbol id="i-open" viewBox="0 0 24 24"><path d="M3 19V5h6l2 3h10v11z"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3H6v18h12V7zM14 3v4h4M12 11v6M9.5 14.5L12 17l2.5-2.5"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M12 6c-2-1.5-5-2-9-2v15c4 0 7 .5 9 2 2-1.5 5-2 9-2V4c-4 0-7 .5-9 2zM12 6v15"/></symbol>
+  <symbol id="i-theme" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v18a9 9 0 0 0 0-18z" fill="currentColor"/></symbol>
+</svg>
+
 <header class="topbar">
   <h1>Core Macro</h1>
-  <span class="pill" id="connPill"><i aria-hidden="true"></i><span id="connText">Not connected</span></span>
   <div class="tabs" id="tabs" role="tablist" aria-label="Workspace">
     <button type="button" class="tab" id="tabMacros" role="tab" data-tab="macros" aria-selected="true" aria-controls="panelMacros">Macros<span class="tab-dot" id="tabDotMacros" title="Unsaved macro" hidden></span></button>
     <button type="button" class="tab" id="tabBinds" role="tab" data-tab="binds" aria-selected="false" aria-controls="panelBinds" tabindex="-1">Bindings<span class="tab-dot" id="tabDotBinds" title="Unsaved bindings" hidden></span></button>
     <button type="button" class="tab" id="tabSettings" role="tab" data-tab="settings" aria-selected="false" aria-controls="panelSettings" tabindex="-1">Settings</button>
   </div>
-  <div class="topbar-right">
-    <button type="button" class="btn btn-primary" id="connectBtn">Connect</button>
-    <p class="no-serial" id="noSerial" hidden>Connecting needs the Web Serial API. Open this page in Chrome or Edge on a desktop computer.</p>
-  </div>
+  <span class="pill" id="connPill"><i aria-hidden="true"></i><span id="connText">Not connected</span></span>
+  <button type="button" class="btn btn-quiet btn-icon" id="themeBtn" aria-label="Switch between light and dark" title="Switch between light and dark"><svg class="i" aria-hidden="true"><use href="#i-theme"/></svg></button>
+  <button type="button" class="btn btn-primary" id="connectBtn">Connect</button>
 </header>
+<p class="no-serial" id="noSerial" hidden>This browser cannot reach the device. Open this page in Chrome or Edge on a desktop computer to connect. You can still write macros here and download them.</p>
 
 <div class="shell">
-  <aside class="rail" aria-label="Device">
-    <div class="rail-device">
+  <aside class="side" aria-label="Device">
+    <div class="side-device">
       <div class="mirror-wrap off" id="mirrorWrap">
         <div class="screen" id="screen" aria-hidden="true">
           <div class="d-top">
@@ -1801,173 +1757,146 @@ input:disabled { opacity: 0.5; }
           </div>
         </div>
       </div>
-      <p class="mirror-caption" id="caption" aria-live="polite">Not connected</p>
+      <div>
+        <p class="mirror-caption" id="caption" aria-live="polite">Not connected</p>
+        <div class="rail-controls">
+          <div class="control">
+            <span id="modeLabel">Mode</span>
+            <div class="seg off" id="modeSeg" role="group" aria-labelledby="modeLabel">
+              <button type="button" id="modeMacro" aria-pressed="false" disabled>Macros</button>
+              <button type="button" id="modeBind" aria-pressed="false" disabled>Bind</button>
+            </div>
+          </div>
+          <div class="control">
+            <span id="outLabel">Output</span>
+            <div class="seg off" id="outSeg" role="group" aria-labelledby="outLabel">
+              <button type="button" id="outUsb" aria-pressed="false" disabled>USB</button>
+              <button type="button" id="outBle" aria-pressed="false" disabled>Bluetooth</button>
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
 
-    <div class="rail-controls">
-      <div class="control">
-        <span id="modeLabel">Device mode</span>
-        <div class="seg off" id="modeSeg" role="group" aria-labelledby="modeLabel">
-          <button type="button" id="modeMacro" aria-pressed="false" disabled>Macros</button>
-          <button type="button" id="modeBind" aria-pressed="false" disabled>Bind</button>
-        </div>
+    <section class="side-list" id="sideMacros" aria-labelledby="macrosTitle">
+      <div class="section-head">
+        <h2 id="macrosTitle">Macros <span class="count" id="scriptCount"></span></h2>
+        <button type="button" class="btn btn-quiet btn-sm" id="newBtn"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>New</button>
       </div>
-      <div class="control">
-        <span id="outLabel">Output</span>
-        <div class="seg off" id="outSeg" role="group" aria-labelledby="outLabel">
-          <button type="button" id="outUsb" aria-pressed="false" disabled>USB</button>
-          <button type="button" id="outBle" aria-pressed="false" disabled>Bluetooth</button>
-        </div>
+      <ul class="scripts" id="scriptList" aria-labelledby="macrosTitle"></ul>
+      <p class="empty" id="scriptsOffline">Connect the device to see its macros.</p>
+      <p class="empty" id="scriptsEmpty" hidden>No macros on the device yet. Create one.</p>
+    </section>
+
+    <section class="side-list" id="sidePresets" aria-labelledby="presetsTitle" hidden>
+      <div class="section-head">
+        <h2 id="presetsTitle">Presets <span class="count" id="presetCount"></span></h2>
       </div>
-      <p class="device-info" id="deviceInfo"></p>
-    </div>
+        <div class="preset-tools">
+          <button type="button" class="btn btn-sm" id="presetSaveBtn" disabled>Save current as preset</button>
+          <div class="rename preset-new" id="presetNew" hidden>
+            <label class="sr-only" for="presetNameInput">Preset name</label>
+            <input class="rename-input" id="presetNameInput" type="text" maxlength="32" autocomplete="off" spellcheck="false" placeholder="Preset name">
+            <p class="rename-hint" id="presetNewHint" hidden></p>
+            <div class="rename-actions">
+              <button type="button" class="btn btn-sm btn-primary" id="presetNewSave">Save preset</button>
+              <button type="button" class="btn btn-sm" id="presetNewCancel">Cancel</button>
+            </div>
+          </div>
+        </div>
+        <ul class="scripts" id="presetList" aria-label="Edit target"></ul>
+        <div class="confirm-strip" id="bindTargetConfirm" hidden>
+          <span id="bindTargetConfirmText"></span>
+          <button type="button" class="btn btn-sm btn-danger" id="bindTargetYes">Switch</button>
+          <button type="button" class="btn btn-sm" id="bindTargetNo">Cancel</button>
+        </div>
+        <p class="empty" id="presetsOffline">Connect the device to see its presets.</p>
+        <p class="empty" id="presetsEmpty" hidden>No presets yet. Save the current bindings as one.</p>
+    </section>
+
+    <p class="device-info" id="deviceInfo"></p>
   </aside>
 
   <main class="workspace">
     <section class="macros" id="panelMacros" role="tabpanel" aria-labelledby="tabMacros">
-      <div class="macro-list">
-        <div class="section-head">
-          <h2 id="macrosTitle">Macros <span class="count" id="scriptCount"></span></h2>
-          <button type="button" class="btn btn-sm" id="newBtn">New macro</button>
-        </div>
-        <ul class="scripts" id="scriptList" aria-labelledby="macrosTitle"></ul>
-        <p class="empty" id="scriptsOffline">Connect the device to see its macros.</p>
-        <p class="empty" id="scriptsEmpty" hidden>No macros on the device yet. Create one.</p>
-      </div>
-
       <section class="editor" aria-label="Editor">
-        <div class="editor-empty" id="editorEmpty">
-          <p>Pick a macro from the list, or start a new one.</p>
-          <button type="button" class="btn btn-primary" id="newBtnEmpty">New macro</button>
-        </div>
-        <div class="editor-body" id="editorBody" hidden>
-          <div class="editor-head">
+        <div class="filebar">
+          <div class="file-name">
+            <span class="file-none" id="fileNone">No macro open</span>
             <label class="sr-only" for="nameInput">Macro name</label>
-            <input class="name-input" id="nameInput" type="text" maxlength="32" autocomplete="off" spellcheck="false" placeholder="Macro name">
+            <input class="name-input" id="nameInput" type="text" maxlength="32" autocomplete="off" spellcheck="false" placeholder="Macro name" hidden>
             <span class="editor-dirty" id="editorDirty" title="Unsaved changes" hidden></span>
-            <span class="size-readout" id="sizeReadout"></span>
           </div>
-          <p class="name-hint" id="nameHint" hidden></p>
-          <div class="code">
-            <div class="gutter" id="gutter" aria-hidden="true"></div>
-            <label class="sr-only" for="src">Macro script</label>
-            <textarea class="src" id="src" wrap="off" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
-          </div>
-          <div class="status-line" id="statusLine" aria-live="polite"></div>
-          <div class="editor-actions" id="editorActions">
-            <button type="button" class="btn btn-primary" id="saveBtn">Save to device</button>
-            <button type="button" class="btn" id="runBtn">Run</button>
-            <button type="button" class="btn" id="stopBtn">Stop</button>
-            <span class="shortcuts" id="shortcuts"></span>
-            <span class="spacer"></span>
-            <button type="button" class="btn btn-danger" id="deleteBtn">Delete</button>
+          <div class="editor-actions" id="editorActions" hidden>
+            <button type="button" class="btn btn-quiet btn-danger btn-icon" id="deleteBtn" aria-label="Delete macro" title="Delete macro"><svg class="i" aria-hidden="true"><use href="#i-trash"/></svg></button>
+            <button type="button" class="btn btn-quiet btn-icon" id="downloadBtn" aria-label="Download as a text file" title="Download as a text file"><svg class="i" aria-hidden="true"><use href="#i-file"/></svg></button>
+            <button type="button" class="btn" id="stopBtn" aria-label="Stop"><svg class="i i-solid" aria-hidden="true"><use href="#i-stop"/></svg><span class="label">Stop</span></button>
+            <button type="button" class="btn" id="runBtn" aria-label="Run"><svg class="i i-solid" aria-hidden="true"><use href="#i-play"/></svg><span class="label">Run</span></button>
+            <button type="button" class="btn btn-primary" id="saveBtn"><svg class="i" aria-hidden="true"><use href="#i-save"/></svg>Save to device</button>
           </div>
           <div class="confirm-strip" id="confirmStrip" hidden>
             <span id="confirmText"></span>
             <button type="button" class="btn btn-danger" id="confirmYes">Delete</button>
             <button type="button" class="btn" id="confirmNo">Cancel</button>
           </div>
+          <button type="button" class="btn btn-quiet" id="refToggle" aria-expanded="true" aria-controls="ref"><svg class="i" aria-hidden="true"><use href="#i-book"/></svg>Reference</button>
+        </div>
+        <p class="name-hint" id="nameHint" hidden></p>
+
+        <div class="editor-empty" id="editorEmpty">
+          <h2>Write a macro</h2>
+          <p>Type commands with suggestions and error checking as you go, save to the device, then press A on the gamepad to run it.</p>
+          <div class="empty-actions">
+            <button type="button" class="btn btn-primary" id="newBtnEmpty"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>New macro</button>
+            <button type="button" class="btn" id="openFileBtn"><svg class="i" aria-hidden="true"><use href="#i-open"/></svg>Open a text file</button>
+            <input type="file" id="fileInput" accept=".txt,text/plain" hidden>
+          </div>
+          <h3>Or start from an example</h3>
+          <div class="starters" id="starters"></div>
+        </div>
+
+        <div class="editor-body" id="editorBody" hidden>
+          <div class="code" id="codeHost"></div>
+          <section class="problems" id="problems" aria-label="Problems">
+            <p class="empty" id="problemsEmpty">No problems found.</p>
+            <ul id="problemList"></ul>
+          </section>
+          <div class="statusbar">
+            <button type="button" class="btn btn-quiet btn-sm problems-toggle" id="problemsToggle" aria-controls="problems">No problems</button>
+            <span class="check-note" id="checkNote" role="status"></span>
+            <span id="cursorPos"></span>
+            <span class="size-readout" id="sizeReadout"></span>
+          </div>
         </div>
       </section>
 
-      <section class="ref open" id="ref" aria-labelledby="refTitle">
-        <div class="section-head">
-          <h2 id="refTitle">Reference</h2>
-          <button type="button" class="btn btn-sm ref-toggle" id="refToggle" aria-expanded="true" aria-controls="refBody">Hide</button>
+      <aside class="ref" id="ref" aria-labelledby="refTitle">
+        <div class="ref-top">
+          <div class="section-head"><h2 id="refTitle">Reference</h2></div>
+          <label class="sr-only" for="refSearch">Search commands and keys</label>
+          <input class="ref-search" id="refSearch" type="search" placeholder="Search commands and keys" autocomplete="off" spellcheck="false">
         </div>
         <div class="ref-body" id="refBody">
-          <p class="ref-intro">One command per line. Commands are case-insensitive. Lines starting with <code>#</code>, <code>&#47;&#47;</code> or <code>REM</code> are comments.</p>
-
-          <div class="ref-group">
+          <div id="refCommands"></div>
+          <div class="ref-group" id="refKeys">
+            <h3 id="keyNames" tabindex="-1">Key names</h3>
+            <div class="key-chips" id="keyChips"></div>
+          </div>
+          <div class="ref-group" id="refMedia">
+            <h3>Media keys</h3>
+            <div class="key-chips" id="mediaChips"></div>
+          </div>
+          <p class="empty" id="refNone" hidden>Nothing matches. Try a shorter word.</p>
+          <div class="ref-group" id="refExamples">
             <h3>Examples</h3>
             <div id="examples"></div>
           </div>
-
-          <div class="ref-group">
-            <h3>Timing</h3>
-            <dl class="ref-list">
-              <dt>DELAY 500</dt>
-              <dd>Wait. Milliseconds by default; <code>250ms</code> and <code>1.5s</code> also work. Aliases SLEEP, WAIT.</dd>
-              <dt>DEFAULT_DELAY 100</dt>
-              <dd>Delay added after every command.</dd>
-              <dt>TYPE_DELAY 20</dt>
-              <dd>Delay between typed characters for later STRING lines. Default 0.</dd>
-            </dl>
-          </div>
-
-          <div class="ref-group">
-            <h3>Typing</h3>
-            <dl class="ref-list">
-              <dt>STRING hello world</dt>
-              <dd>Type the rest of the line exactly. Alias TYPE.</dd>
-              <dt>STRINGLN hello world</dt>
-              <dd>Type the text, then press Enter. Alias TYPELN.</dd>
-            </dl>
-          </div>
-
-          <div class="ref-group">
-            <h3>Keys</h3>
-            <dl class="ref-list">
-              <dt>KEY ctrl+c</dt>
-              <dd>Press and release a combo. Join keys with <code>+</code> or spaces: <code>KEY gui r</code>, <code>KEY alt+f4</code>, <code>KEY f5</code>. Aliases TAP, PRESS.</dd>
-              <dt>ENTER</dt>
-              <dd>A line that is just a combo also works, like <code>CTRL+SHIFT+T</code>.</dd>
-              <dt>HOLD shift</dt>
-              <dd>Press and keep held.</dd>
-              <dt>RELEASE shift</dt>
-              <dd>Release those keys. <code>RELEASE</code> alone releases everything. Everything is released when the macro ends or stops.</dd>
-            </dl>
-          </div>
-
-          <div class="ref-group">
-            <h3>Loops</h3>
-            <dl class="ref-list">
-              <dt>LOOP 5 … END</dt>
-              <dd>Repeat the block 5 times. Loops nest. <code>LOOP 0</code> skips the block.</dd>
-              <dt>LOOP forever</dt>
-              <dd>Repeat until B or Stop. Same as <code>LOOP</code> with no number. Aliases REPEAT, ENDLOOP, DONE.</dd>
-            </dl>
-          </div>
-
-          <div class="ref-group">
-            <h3>Mouse</h3>
-            <dl class="ref-list">
-              <dt>CLICK right</dt>
-              <dd>Click left (default), right or middle.</dd>
-              <dt>MOUSE_PRESS left</dt>
-              <dd>Hold a mouse button. <code>MOUSE_RELEASE left</code> lets it go.</dd>
-              <dt>MOUSE 10 -5</dt>
-              <dd>Move the pointer relative to where it is, in pixels.</dd>
-              <dt>SCROLL -3</dt>
-              <dd>Wheel. Negative scrolls down.</dd>
-            </dl>
-          </div>
-
-          <div class="ref-group">
-            <h3>Media</h3>
-            <dl class="ref-list">
-              <dt>MEDIA playpause</dt>
-              <dd>play, pause, playpause, next, prev, stop, mute, volup, voldown, brightnessup, brightnessdown, eject, calculator, email, browser, home, back, forward, refresh, search, sleep.</dd>
-            </dl>
-          </div>
-
-          <div class="ref-group">
-            <h3 id="keyNames" tabindex="-1">Key names</h3>
-            <p class="keys">
-              <code>ctrl</code> <code>shift</code> <code>alt</code> <code>gui</code> (also win, cmd, meta, super) <code>rctrl</code> <code>rshift</code> <code>ralt</code> <code>rgui</code> <code>altgr</code>
-              <code>enter</code> <code>esc</code> <code>tab</code> <code>space</code> <code>backspace</code> <code>delete</code> <code>insert</code> <code>home</code> <code>end</code> <code>pageup</code> <code>pagedown</code> <code>up</code> <code>down</code> <code>left</code> <code>right</code> <code>f1</code> to <code>f24</code>
-              <code>capslock</code> <code>printscreen</code> <code>scrolllock</code> <code>pause</code> <code>numlock</code> <code>menu</code> <code>kp0</code> to <code>kp9</code> <code>kpenter</code> <code>kpplus</code> <code>kpminus</code> <code>kpasterisk</code> <code>kpslash</code> <code>kpdot</code>
-              <code>minus</code> <code>equal</code> <code>lbracket</code> <code>rbracket</code> <code>backslash</code> <code>semicolon</code> <code>quote</code> <code>grave</code> <code>comma</code> <code>period</code> <code>slash</code>,
-              any single letter or digit, or one of <code>- = [ ] \ ; ' ` , . /</code>
-            </p>
-            <p class="keys">
-              Shifted symbols work too and send Shift for you, by name or as the character itself:
-              <code>tilde</code> ~ <code>exclaim</code> ! <code>at</code> @ <code>hash</code> # <code>dollar</code> $ <code>percent</code> % <code>caret</code> ^ <code>ampersand</code> &amp; <code>asterisk</code> * <code>lparen</code> ( <code>rparen</code> ) <code>underscore</code> _ <code>plus</code> + <code>lbrace</code> { <code>rbrace</code> } <code>pipe</code> | <code>colon</code> : <code>doublequote</code> " <code>lt</code> &lt; <code>gt</code> &gt; <code>question</code> ?
-            </p>
-            <p class="keys">A single character such as <code>~</code> or <code>!</code> works directly in <code>KEY</code> and in bindings. The one exception is <code>+</code>, which joins keys in a combo, so write <code>plus</code>.</p>
+          <div class="ref-group" id="refShortcuts">
+            <h3>Editor shortcuts</h3>
+            <dl class="shortcuts" id="shortcuts"></dl>
           </div>
         </div>
-      </section>
+      </aside>
     </section>
 
     <section class="binds-ws" id="panelBinds" role="tabpanel" aria-labelledby="tabBinds" hidden>
@@ -2027,7 +1956,9 @@ input:disabled { opacity: 0.5; }
 
             <div id="keysBlock">
               <label class="detail-label" for="bindKeysInput">Keys</label>
-              <input class="bind-keys" id="bindKeysInput" type="text" placeholder="unbound, for example ctrl+c" autocomplete="off" autocapitalize="off" spellcheck="false" disabled>
+              <input class="bind-keys" id="bindKeysInput" type="text" list="keyOptions" placeholder="unbound, for example ctrl+c" autocomplete="off" autocapitalize="off" spellcheck="false" disabled>
+              <datalist id="keyOptions"></datalist>
+              <p class="bind-problem" id="bindKeysProblem" role="status" hidden></p>
               <div class="chips" role="group" aria-label="Quick insert">
                 <span>Add</span>
                 <button type="button" class="chip" data-mod="ctrl" aria-pressed="false" disabled>ctrl</button>
@@ -2071,32 +2002,6 @@ input:disabled { opacity: 0.5; }
           </table>
         </div>
       </div>
-
-      <aside class="presets-panel" aria-labelledby="presetsTitle">
-        <div class="section-head">
-          <h2 id="presetsTitle">Presets <span class="count" id="presetCount"></span></h2>
-        </div>
-        <div class="preset-tools">
-          <button type="button" class="btn btn-sm" id="presetSaveBtn" disabled>Save current as preset</button>
-          <div class="rename preset-new" id="presetNew" hidden>
-            <label class="sr-only" for="presetNameInput">Preset name</label>
-            <input class="rename-input" id="presetNameInput" type="text" maxlength="32" autocomplete="off" spellcheck="false" placeholder="Preset name">
-            <p class="rename-hint" id="presetNewHint" hidden></p>
-            <div class="rename-actions">
-              <button type="button" class="btn btn-sm btn-primary" id="presetNewSave">Save preset</button>
-              <button type="button" class="btn btn-sm" id="presetNewCancel">Cancel</button>
-            </div>
-          </div>
-        </div>
-        <ul class="scripts" id="presetList" aria-label="Edit target"></ul>
-        <div class="confirm-strip" id="bindTargetConfirm" hidden>
-          <span id="bindTargetConfirmText"></span>
-          <button type="button" class="btn btn-sm btn-danger" id="bindTargetYes">Switch</button>
-          <button type="button" class="btn btn-sm" id="bindTargetNo">Cancel</button>
-        </div>
-        <p class="empty" id="presetsOffline">Connect the device to see its presets.</p>
-        <p class="empty" id="presetsEmpty" hidden>No presets yet. Save the current bindings as one.</p>
-      </aside>
     </section>
 
     <section class="settings-ws" id="panelSettings" role="tabpanel" aria-labelledby="tabSettings" hidden>
@@ -2183,6 +2088,7 @@ input:disabled { opacity: 0.5; }
   </form>
 </dialog>
 
+<script src="editor.js"></script>
 <script>
 const SERIAL_SUPPORTED = 'serial' in navigator;
 const BAUD_RATE = 115200;
@@ -2212,6 +2118,8 @@ const INTERVAL_DEFAULT = 100;
 const BIND_HINT = 'Switch to macros to run';
 const TAB_KEY = 'core-macro.tab';
 const REF_KEY = 'core-macro.reference';
+const THEME_KEY = 'core-macro.theme';
+const PROBLEMS_KEY = 'core-macro.problems';
 const TABS = ['macros', 'binds', 'settings'];
 const KEY_MODES = ['normal', 'burst', 'toggle', 'toggleburst'];
 const MODE_TEXT = { normal: 'Hold', burst: 'Burst', toggle: 'Toggle', toggleburst: 'Toggle burst', macro: 'Run macro' };
@@ -2221,6 +2129,7 @@ const MODE_NOTES = {
   toggle: 'One press holds the keys, the next press releases them.',
   toggleburst: 'One press starts tapping the keys, the next press stops.'
 };
+const SEVERITY_TEXT = { error: 'Error', warning: 'Warning', info: 'Note' };
 const MODIFIERS = ['ctrl', 'shift', 'alt', 'gui'];
 const MODIFIER_ALIASES = { ctrl: ['ctrl'], shift: ['shift'], alt: ['alt'], gui: ['gui', 'win', 'cmd', 'meta', 'super'] };
 const MODIFIER_WORDS = ['ctrl', 'rctrl', 'shift', 'rshift', 'alt', 'ralt', 'altgr', 'gui', 'win', 'cmd', 'meta', 'super', 'rgui'];
@@ -2295,7 +2204,11 @@ const padKeys = Array.from(els.padFace.querySelectorAll('.pk')).map(node => ({
 }));
 
 const tabButtons = Array.from(els.tabs.querySelectorAll('[role="tab"]'));
-const tabPanels = { macros: els.panelMacros, binds: els.panelBinds, settings: els.panelSettings };
+const tabPanels = {
+  macros: [els.panelMacros, els.sideMacros],
+  binds: [els.panelBinds, els.sidePresets],
+  settings: [els.panelSettings]
+};
 const modChips = Array.from(document.querySelectorAll('.chip[data-mod]'));
 const typeRadios = Array.from(document.querySelectorAll('input[name="bindType"]'));
 const behaviorRadios = Array.from(document.querySelectorAll('input[name="bindBehavior"]'));
@@ -2319,6 +2232,8 @@ const state = {
   confirmDelete: null,
   mirrorTop: 0,
   refOpen: true,
+  problems: [],
+  problemsOpen: true,
   tab: 'macros',
   bindSel: 0,
   keyModes: {},
@@ -2351,9 +2266,7 @@ const serial = {
   closing: false
 };
 
-let gutterCount = -1;
-let gutterErrLine = 0;
-let gutterLiveLine = 0;
+let deviceErrorKey = '';
 let checkTimer = 0;
 let checkSeq = 0;
 let lastCheckedContent = null;
@@ -2365,6 +2278,17 @@ let targetLoading = false;
 let targetSeq = 0;
 let targetKey = '';
 let presetFollow = null;
+
+const editor = MacroEditor.create(els.codeHost, {
+  onChange: onEditorChange,
+  onDiagnostics: list => {
+    state.problems = list;
+    renderProblems();
+  },
+  onCursor: (line, column) => {
+    els.cursorPos.textContent = 'Line ' + line + ', column ' + column;
+  }
+});
 
 function el(tag, className, text) {
   const node = document.createElement(tag);
@@ -2378,6 +2302,30 @@ function button(label, className, onClick) {
   node.type = 'button';
   node.addEventListener('click', onClick);
   return node;
+}
+
+function icon(name, solid) {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('class', solid ? 'i i-solid' : 'i');
+  svg.setAttribute('aria-hidden', 'true');
+  const use = document.createElementNS('http://www.w3.org/2000/svg', 'use');
+  use.setAttribute('href', '#i-' + name);
+  svg.appendChild(use);
+  return svg;
+}
+
+function iconButton(name, label, className, onClick) {
+  const node = button('', 'btn btn-quiet btn-sm btn-icon ' + className, onClick);
+  node.appendChild(icon(name));
+  node.setAttribute('aria-label', label);
+  node.title = label;
+  return node;
+}
+
+function remember(key, value) {
+  try {
+    localStorage.setItem(key, value);
+  } catch (err) {}
 }
 
 function sleep(ms) {
@@ -2479,9 +2427,7 @@ function openProblem() {
 }
 
 function rememberOpen(name) {
-  try {
-    localStorage.setItem(STORAGE_KEY, name);
-  } catch (err) {}
+  remember(STORAGE_KEY, name);
 }
 
 function forgetOpen() {
@@ -2766,11 +2712,10 @@ function applyState(msg) {
   }
   if (run.state === 'error' && isOpenScript(run.script) && run.error) {
     state.check = { valid: false, error: run.error, line: run.line || 0 };
-    renderStatusLine();
   }
   renderMirror();
   updateScriptMarks();
-  renderGutter();
+  renderEditorMarks();
   renderEditorActions();
 }
 
@@ -3364,7 +3309,7 @@ async function newMacro(example) {
   renderScripts();
   if (example) {
     runCheck();
-    els.src.focus();
+    editor.focus();
   } else {
     els.nameInput.focus();
     els.nameInput.select();
@@ -3562,38 +3507,13 @@ async function runCheck() {
     if (seq !== checkSeq) return;
     state.check = { valid: null, error: '', line: 0 };
   }
-  renderStatusLine();
-  renderGutter();
+  renderEditorMarks();
 }
 
 function loadEditor() {
-  els.src.value = state.open ? state.open.content : '';
-  els.src.scrollTop = 0;
-  gutterCount = -1;
+  const o = state.open;
+  editor.setValue(o ? o.content : '', o && !o.isNew ? o.originalName : null);
   renderEditor();
-}
-
-function insertAtCaret(text) {
-  const area = els.src;
-  const inserted = document.execCommand && document.execCommand('insertText', false, text);
-  if (!inserted) {
-    area.setRangeText(text, area.selectionStart, area.selectionEnd, 'end');
-    area.dispatchEvent(new Event('input', { bubbles: true }));
-  }
-}
-
-function goToLine(line) {
-  const area = els.src;
-  const lines = area.value.split('\n');
-  const target = Math.min(Math.max(line, 1), lines.length);
-  let start = 0;
-  for (let i = 0; i < target - 1; i++) start += lines[i].length + 1;
-  const end = start + lines[target - 1].length;
-  area.focus();
-  area.setSelectionRange(start, end);
-  const lineHeight = parseFloat(getComputedStyle(area).lineHeight) || 20;
-  area.scrollTop = Math.max(0, (target - 4) * lineHeight);
-  els.gutter.scrollTop = area.scrollTop;
 }
 
 function fitMirror() {
@@ -3774,24 +3694,28 @@ function renderScriptRow(item) {
   open.addEventListener('click', () => {
     if (!item.draft) openScript(item.name);
   });
-  li.appendChild(open);
+  const line = el('div', 'script-line');
+  line.appendChild(open);
+  li.appendChild(line);
+  if (item.draft) return li;
+  const tools = el('div', 'row-tools');
+  const run = iconButton('play', 'Run ' + item.name, '', () => {
+    if (state.run.state === 'running' && state.run.script === item.name) stopRun();
+    else runNamed(item.name);
+  });
+  run.dataset.action = 'run';
+  tools.append(
+    run,
+    iconButton('edit', 'Rename ' + item.name, '', () => startRename(item.name)),
+    iconButton('trash', 'Delete ' + item.name, 'btn-danger', () => askDelete(item.name))
+  );
+  line.appendChild(tools);
   const actions = el('div', 'script-actions');
-  if (item.draft) {
-    actions.appendChild(el('span', 'unit', 'Not on the device yet. Save it from the editor.'));
-  } else if (state.confirmDelete === item.name) {
+  if (state.confirmDelete === item.name) {
     li.classList.add('confirming');
     actions.appendChild(el('span', 'confirm-text', 'Delete this macro?'));
     actions.appendChild(button('Delete', 'btn btn-sm btn-danger', () => deleteNamed(item.name)));
     actions.appendChild(button('Cancel', 'btn btn-sm', cancelConfirm));
-  } else {
-    const run = button('Run', 'btn btn-sm', () => {
-      if (state.run.state === 'running' && state.run.script === item.name) stopRun();
-      else runNamed(item.name);
-    });
-    run.dataset.action = 'run';
-    actions.appendChild(run);
-    actions.appendChild(button('Rename', 'btn btn-sm', () => startRename(item.name)));
-    actions.appendChild(button('Delete', 'btn btn-sm btn-danger', () => askDelete(item.name)));
   }
   li.appendChild(actions);
   return li;
@@ -3846,9 +3770,11 @@ function updateScriptMarks() {
     li.classList.toggle('dirty', li.classList.contains('active') && dirty);
     const runButton = li.querySelector('[data-action="run"]');
     if (runButton) {
-      runButton.textContent = isRunning ? 'Stop' : 'Run';
+      const label = (isRunning ? 'Stop ' : 'Run ') + name;
+      runButton.replaceChildren(icon(isRunning ? 'stop' : 'play', true));
+      runButton.setAttribute('aria-label', label);
       runButton.disabled = !online || bind || (!!runningName && !isRunning);
-      runButton.title = bind ? BIND_HINT : '';
+      runButton.title = bind ? BIND_HINT : label;
     }
   }
   renderTabMarks();
@@ -3859,13 +3785,20 @@ function renderEditor() {
   renderTabMarks();
   els.editorEmpty.hidden = !!o;
   els.editorBody.hidden = !o;
-  if (!o) return;
+  els.nameInput.hidden = !o;
+  els.fileNone.hidden = !!o;
+  if (!o) {
+    els.editorDirty.hidden = true;
+    els.nameHint.hidden = true;
+    els.editorActions.hidden = true;
+    els.confirmStrip.hidden = true;
+    return;
+  }
   if (els.nameInput.value !== o.name) els.nameInput.value = o.name;
   els.editorDirty.hidden = !isDirty();
   renderNameHint();
   renderSize();
-  renderGutter();
-  renderStatusLine();
+  renderEditorMarks();
   renderEditorActions();
 }
 
@@ -3886,57 +3819,66 @@ function renderSize() {
   els.sizeReadout.classList.toggle('over', size > CONTENT_LIMIT);
 }
 
-function renderGutter() {
-  const content = state.open ? state.open.content : '';
-  const count = content.split('\n').length;
-  if (count !== gutterCount) {
-    const fragment = document.createDocumentFragment();
-    for (let i = 1; i <= count; i++) fragment.appendChild(el('div', '', String(i)));
-    els.gutter.textContent = '';
-    els.gutter.appendChild(fragment);
-    gutterCount = count;
-    gutterErrLine = 0;
-    gutterLiveLine = 0;
-  }
-  const errLine = state.open && state.check.valid === false ? state.check.line : 0;
-  const liveLine = isOpenRunning() ? state.run.line : 0;
-  setGutterMark(gutterErrLine, 'err', false);
-  setGutterMark(errLine, 'err', true);
-  gutterErrLine = errLine;
-  setGutterMark(gutterLiveLine, 'live', false);
-  setGutterMark(liveLine, 'live', true);
-  gutterLiveLine = liveLine;
-  els.gutter.scrollTop = els.src.scrollTop;
-}
-
-function setGutterMark(line, className, on) {
-  const node = line > 0 ? els.gutter.children[line - 1] : null;
-  if (node) node.classList.toggle(className, on);
-}
-
-function renderStatusLine() {
-  const line = els.statusLine;
-  line.className = 'status-line';
-  line.textContent = '';
-  if (!state.open) return;
-  if (!state.connected) {
-    line.textContent = 'Connect the device to check the syntax.';
-    return;
-  }
+function renderEditorMarks() {
   const check = state.check;
-  if (check.valid === null) {
-    line.textContent = 'Checking';
-    return;
+  const errors = state.open && check.valid === false && check.line ? [{ line: check.line, message: check.error || 'Syntax error' }] : [];
+  const key = JSON.stringify(errors);
+  if (key !== deviceErrorKey) {
+    deviceErrorKey = key;
+    editor.setDeviceErrors(errors);
   }
-  if (check.valid) {
-    line.classList.add('ok');
-    line.textContent = 'Valid';
-    return;
+  editor.setLiveLine(isOpenRunning() && !isDirty() ? state.run.line : 0);
+  renderCheckNote();
+}
+
+function renderCheckNote() {
+  const note = els.checkNote;
+  const check = state.check;
+  let text = 'Checked by the device';
+  let kind = '';
+  if (isOpenRunning()) {
+    text = 'Running line ' + state.run.line + ' of ' + state.run.total + loopText(', loop ', ' of ');
+    kind = 'live';
+  } else if (!state.connected) text = 'Not connected, checked in the browser only';
+  else if (check.valid === null) text = 'Checking on the device';
+  else if (check.valid) kind = 'ok';
+  else text = 'The device found an error' + (check.line ? ' on line ' + check.line : ': ' + check.error);
+  note.className = 'check-note ' + kind;
+  if (note.textContent !== text) note.textContent = text;
+}
+
+function plural(count, word) {
+  return count + ' ' + word + (count === 1 ? '' : 's');
+}
+
+function renderProblems() {
+  const errors = state.problems.filter(p => p.severity === 'error').length;
+  const warnings = state.problems.filter(p => p.severity === 'warning').length;
+  const parts = [];
+  if (errors) parts.push(plural(errors, 'error'));
+  if (warnings) parts.push(plural(warnings, 'warning'));
+  els.problemsToggle.textContent = parts.join(', ') || 'No problems';
+  els.problemsToggle.classList.toggle('err', errors > 0);
+  els.problemsToggle.classList.toggle('warn', !errors && warnings > 0);
+  els.problemsToggle.classList.toggle('ok', !parts.length);
+  els.problemsToggle.setAttribute('aria-expanded', String(state.problemsOpen));
+  els.problemsToggle.title = state.problemsOpen ? 'Hide the problem list' : 'Show the problem list';
+  els.problems.hidden = !state.problemsOpen;
+  els.problemsEmpty.hidden = state.problems.length > 0;
+  els.problemList.textContent = '';
+  for (const p of state.problems) {
+    const item = el('li');
+    const row = button('', 'problem', () => editor.revealLine(p.line));
+    row.append(el('b', 'sev-' + p.severity, SEVERITY_TEXT[p.severity]), el('span', '', 'Line ' + p.line), p.message);
+    item.appendChild(row);
+    els.problemList.appendChild(item);
   }
-  const label = (check.line ? 'Line ' + check.line + ': ' : '') + (check.error || 'Syntax error');
-  const jump = button(label, 'status-err', () => goToLine(check.line || 1));
-  jump.title = 'Go to this line';
-  line.appendChild(jump);
+}
+
+function setProblemsOpen(open) {
+  state.problemsOpen = open;
+  remember(PROBLEMS_KEY, open ? '1' : '0');
+  renderProblems();
 }
 
 function renderEditorActions() {
@@ -3951,10 +3893,10 @@ function renderEditorActions() {
   const bind = state.mode === 'bind';
   els.saveBtn.disabled = !canSave;
   els.runBtn.disabled = !online || !idle || running || bind || (needsSave && !canSave);
-  els.runBtn.title = bind ? BIND_HINT : '';
+  els.runBtn.title = bind ? BIND_HINT : MOD_KEY + '+Enter';
   els.stopBtn.disabled = !online || !running;
   els.deleteBtn.disabled = !online || !idle || o.isNew;
-  els.shortcuts.textContent = MOD_KEY + '+S saves, ' + MOD_KEY + '+Enter runs';
+  els.saveBtn.title = MOD_KEY + '+S';
   const confirming = !o.isNew && state.confirmDelete !== null && state.confirmDelete === o.originalName;
   els.editorActions.hidden = confirming;
   els.confirmStrip.hidden = !confirming;
@@ -4007,38 +3949,35 @@ function showTab(tab, focus) {
     node.tabIndex = on ? 0 : -1;
     if (on && focus) node.focus();
   }
-  for (const key of TABS) tabPanels[key].hidden = key !== tab;
-  try {
-    localStorage.setItem(TAB_KEY, tab);
-  } catch (err) {}
+  for (const key of TABS) {
+    for (const node of tabPanels[key]) node.hidden = key !== tab;
+  }
+  remember(TAB_KEY, tab);
   if (tab === 'settings' && state.connected && !state.connecting) loadInfo();
 }
 
-function savedRefOpen() {
+function savedFlag(key, fallback) {
   try {
-    const value = localStorage.getItem(REF_KEY);
-    if (value === '1') return true;
-    if (value === '0') return false;
-  } catch (err) {}
-  return window.matchMedia('(min-width: 1280px)').matches;
+    const value = localStorage.getItem(key);
+    return value === null ? fallback : value === '1';
+  } catch (err) {
+    return fallback;
+  }
 }
 
-function setRefOpen(open, remember) {
+function setRefOpen(open, save) {
   state.refOpen = open;
-  els.ref.classList.toggle('open', open);
   els.ref.classList.toggle('closed', !open);
   els.panelMacros.classList.toggle('ref-closed', !open);
   els.refToggle.setAttribute('aria-expanded', String(open));
-  els.refToggle.textContent = open ? 'Hide' : 'Show reference';
-  if (!remember) return;
-  try {
-    localStorage.setItem(REF_KEY, open ? '1' : '0');
-  } catch (err) {}
+  if (save) remember(REF_KEY, open ? '1' : '0');
 }
 
 function showKeyNames() {
   showTab('macros');
   setRefOpen(true, true);
+  els.refSearch.value = '';
+  filterReference();
   const smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   els.keyNames.scrollIntoView({ block: 'start', behavior: smooth ? 'smooth' : 'auto' });
   els.keyNames.focus({ preventScroll: true });
@@ -4234,6 +4173,7 @@ function renderBindDetail() {
   els.behaviorBlock.hidden = macro;
   els.bindKeysInput.disabled = !ready;
   if (els.bindKeysInput.value !== b.keys) els.bindKeysInput.value = b.keys;
+  renderKeysProblem(b.keys);
   renderModChips(b, ready);
   els.symbolsToggle.disabled = !ready;
   els.symbolsToggle.setAttribute('aria-expanded', String(state.symbolsOpen && ready));
@@ -4519,18 +4459,136 @@ function renderInfo() {
   els.infoHeap.textContent = info && typeof info.freeHeap === 'number' ? formatBytes(info.freeHeap) : 'Unknown';
 }
 
-function renderExamples() {
+function renderExamples(host) {
   for (const example of EXAMPLES) {
     const card = el('div', 'example');
     const head = el('div', 'example-head');
     head.appendChild(el('span', '', example.title));
-    const insert = button('Insert', 'btn btn-sm', () => newMacro(example));
-    insert.setAttribute('aria-label', 'Insert example: ' + example.title);
-    head.appendChild(insert);
+    const use = button('Use', 'btn btn-sm', () => newMacro(example));
+    use.setAttribute('aria-label', 'Use example: ' + example.title);
+    head.appendChild(use);
     card.appendChild(head);
-    card.appendChild(el('pre', '', example.lines.join('\n')));
-    els.examples.appendChild(card);
+    const code = el('pre');
+    code.innerHTML = MacroEditor.highlight(example.lines.join('\n'));
+    card.appendChild(code);
+    host.appendChild(card);
   }
+}
+
+async function insertCommand(text) {
+  if (!state.open) await newMacro();
+  if (state.open) editor.insertLine(text);
+}
+
+function renderCommands() {
+  const groups = new Map();
+  for (const command of MacroEditor.COMMANDS) {
+    if (!groups.has(command.group)) {
+      const group = el('div', 'ref-group');
+      group.appendChild(el('h3', '', command.group));
+      groups.set(command.group, group);
+      els.refCommands.appendChild(group);
+    }
+    const node = button('', 'cmd', () => insertCommand(command.example));
+    node.title = 'Insert ' + command.example;
+    node.dataset.search = [command.name, ...command.aliases, command.doc].join(' ').toLowerCase();
+    const code = el('code');
+    code.innerHTML = MacroEditor.highlight(command.example);
+    const aliases = command.aliases.length ? ' Also ' + command.aliases.join(', ') + '.' : '';
+    node.append(code, el('span', 'doc', command.doc + aliases));
+    groups.get(command.group).appendChild(node);
+  }
+}
+
+function renderChips(host, list) {
+  for (const { name, doc } of list) {
+    const chip = button(name, 'key-chip', () => {
+      if (state.open) editor.insert(name);
+    });
+    chip.title = doc;
+    chip.dataset.search = (name + ' ' + doc).toLowerCase();
+    host.appendChild(chip);
+  }
+}
+
+function renderShortcuts() {
+  const list = [
+    [(IS_MAC ? 'Ctrl' : MOD_KEY) + '+Space', 'Show suggestions'], [MOD_KEY + '+S', 'Save to device'], [MOD_KEY + '+Enter', 'Save and run'],
+    [MOD_KEY + '+/', 'Comment or uncomment'], ['Tab, Shift+Tab', 'Indent, outdent'], ['Esc, then Tab', 'Leave the editor']
+  ];
+  for (const [keys, text] of list) els.shortcuts.append(el('dt', '', keys), el('dd', '', text));
+}
+
+function filterReference() {
+  const query = els.refSearch.value.trim().toLowerCase();
+  let found = false;
+  for (const group of [...els.refCommands.children, els.refKeys, els.refMedia]) {
+    let any = false;
+    for (const node of group.querySelectorAll('[data-search]')) {
+      node.hidden = !node.dataset.search.includes(query);
+      if (!node.hidden) any = true;
+    }
+    group.hidden = !any;
+    if (any) found = true;
+  }
+  els.refExamples.hidden = !!query;
+  els.refShortcuts.hidden = !!query;
+  els.refNone.hidden = found;
+}
+
+function toggleTheme() {
+  const root = document.documentElement;
+  const current = root.dataset.theme || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+  root.dataset.theme = current === 'dark' ? 'light' : 'dark';
+  remember(THEME_KEY, root.dataset.theme);
+}
+
+async function openTextFile(file) {
+  const text = (await file.text()).replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n').replace(/\n$/, '');
+  const base = file.name.replace(/\.[^.]*$/, '').replace(/[^A-Za-z0-9 _\-.()]+/g, ' ').replace(/^[. ]+/, '').slice(0, 28).trim();
+  await newMacro({ name: base || 'Macro', lines: text.split('\n') });
+}
+
+function downloadOpen() {
+  const o = state.open;
+  if (!o) return;
+  const link = el('a');
+  link.href = URL.createObjectURL(new Blob([o.content], { type: 'text/plain' }));
+  link.download = (o.name.trim() || 'Macro') + '.txt';
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+}
+
+function onEditorChange(text) {
+  if (!state.open) return;
+  state.open.content = text;
+  state.check = { valid: null, error: '', line: 0 };
+  els.editorDirty.hidden = !isDirty();
+  renderSize();
+  renderCheckNote();
+  renderEditorActions();
+  updateDraftRow();
+  updateScriptMarks();
+  scheduleCheck();
+}
+
+function renderKeyOptions() {
+  const value = els.bindKeysInput.value;
+  const start = value.search(/[^+ ,]*$/);
+  els.keyOptions.textContent = '';
+  if (start === value.length) return;
+  for (const { name, doc } of MacroEditor.KEYS) {
+    const option = el('option');
+    option.value = value.slice(0, start) + name;
+    option.label = doc;
+    els.keyOptions.appendChild(option);
+  }
+}
+
+function renderKeysProblem(keys) {
+  const problem = keys.trim() ? MacroEditor.comboError(keys) : '';
+  els.bindKeysProblem.textContent = problem;
+  els.bindKeysProblem.hidden = !problem;
 }
 
 function clampNumber(value, min, max, fallback) {
@@ -4560,31 +4618,19 @@ function bindEvents() {
   els.nameInput.addEventListener('keydown', event => {
     if (event.key === 'Enter') {
       event.preventDefault();
-      els.src.focus();
+      editor.focus();
     }
   });
 
-  els.src.addEventListener('input', () => {
-    if (!state.open) return;
-    state.open.content = els.src.value;
-    state.check = { valid: null, error: '', line: 0 };
-    els.editorDirty.hidden = !isDirty();
-    renderSize();
-    renderGutter();
-    renderStatusLine();
-    renderEditorActions();
-    updateDraftRow();
-    updateScriptMarks();
-    scheduleCheck();
-  });
-  els.src.addEventListener('scroll', () => {
-    els.gutter.scrollTop = els.src.scrollTop;
-  });
-  els.src.addEventListener('keydown', event => {
-    if (event.key === 'Tab' && !event.shiftKey && !event.ctrlKey && !event.metaKey && !event.altKey) {
-      event.preventDefault();
-      insertAtCaret('  ');
-    }
+  els.themeBtn.addEventListener('click', toggleTheme);
+  els.problemsToggle.addEventListener('click', () => setProblemsOpen(!state.problemsOpen));
+  els.refSearch.addEventListener('input', filterReference);
+  els.downloadBtn.addEventListener('click', downloadOpen);
+  els.openFileBtn.addEventListener('click', () => els.fileInput.click());
+  els.fileInput.addEventListener('change', async () => {
+    const file = els.fileInput.files[0];
+    els.fileInput.value = '';
+    if (file) await openTextFile(file);
   });
 
   els.saveBtn.addEventListener('click', () => saveScript());
@@ -4601,10 +4647,7 @@ function bindEvents() {
     els.deleteBtn.focus();
   });
 
-  els.refToggle.addEventListener('click', () => {
-    setRefOpen(!state.refOpen, true);
-    els.refToggle.focus();
-  });
+  els.refToggle.addEventListener('click', () => setRefOpen(!state.refOpen, true));
 
   els.tabs.addEventListener('click', event => {
     const tab = event.target.closest('[role="tab"]');
@@ -4664,6 +4707,8 @@ function bindEvents() {
     const d = selectedBind();
     if (!d) return;
     d.keys = els.bindKeysInput.value;
+    renderKeyOptions();
+    renderKeysProblem(d.keys);
     renderModChips(d, bindReady());
     renderBindMarks();
   });
@@ -4797,10 +4842,17 @@ function init() {
     els.connectBtn.hidden = true;
     els.noSerial.hidden = false;
   }
-  renderExamples();
+  renderExamples(els.starters);
+  renderExamples(els.examples);
+  renderCommands();
+  renderChips(els.keyChips, MacroEditor.KEYS);
+  renderChips(els.mediaChips, MacroEditor.MEDIA);
+  renderShortcuts();
   buildSummary();
   buildSymbols();
-  setRefOpen(savedRefOpen(), false);
+  state.problemsOpen = savedFlag(PROBLEMS_KEY, true);
+  setRefOpen(savedFlag(REF_KEY, window.matchMedia('(min-width: 1200px)').matches), false);
+  renderProblems();
   showTab(savedTab(), false);
   bindEvents();
   fitMirror();
