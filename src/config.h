@@ -34,6 +34,7 @@ constexpr uint32_t kRepeatRateMs = 110;
 constexpr uint32_t kKeyTapHoldMs = 8;
 constexpr uint32_t kClickHoldMs = 30;
 constexpr uint32_t kStartHoldMs = 900;
+constexpr uint32_t kNudgeMs = 1200;
 constexpr const char* kBleName = "Core Macro";
 constexpr uint32_t kSelectionSaveDelayMs = 2000;
 

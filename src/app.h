@@ -27,6 +27,7 @@ private:
     void moveSelection(int delta);
     void runSelected();
     void stopMacro();
+    void nudgeStop();
     void setBindMode(bool enabled, uint32_t now);
     void setTransport(bool ble, uint32_t now);
     void handleHolds(uint32_t now);
@@ -93,6 +94,8 @@ private:
     uint32_t _lastActivity = 0;
     uint32_t _lastRender = 0;
     uint32_t _lastProgressSent = 0;
+    uint32_t _nudgedAt = 0;
+    bool _nudge = false;
     uint32_t _configDirtyAt = 0;
     bool _configDirty = false;
     bool _screenOn = true;

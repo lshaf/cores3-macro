@@ -111,6 +111,7 @@ UiModel App::model() {
     m.screenTimeoutSec = _config.screenTimeoutMs / 1000u;
     m.brightness = _config.brightness;
     m.look = _config.look;
+    m.nudge = _nudge;
     return m;
 }
 
@@ -162,12 +163,20 @@ void App::runSelected() {
     String source;
     if (!storage::read(name, source)) return;
     ParseError err;
+    _nudge = false;
     _runner.start(name, source, err);
     _dirty = true;
 }
 
 void App::stopMacro() {
     _runner.stop();
+    _nudge = false;
+    _dirty = true;
+}
+
+void App::nudgeStop() {
+    _nudge = true;
+    _nudgedAt = millis();
     _dirty = true;
 }
 
@@ -180,9 +189,14 @@ bool App::exists(const String& script) {
 }
 
 void App::run(const String& script) {
+    if (_runner.running()) {
+        nudgeStop();
+        return;
+    }
     String source;
     if (!storage::read(script, source)) return;
     ParseError err;
+    _nudge = false;
     _runner.start(script, source, err);
     _dirty = true;
 }
@@ -241,6 +255,12 @@ HoldEvent trackHold(bool fired, bool held, uint32_t now, uint32_t holdMs, uint32
 void App::handleHolds(uint32_t now) {
     const HoldEvent select = trackHold(_pad.fired(PAD_SELECT), _pad.pressed(PAD_SELECT), now, cfg::kStartHoldMs, _holdSelect.downAt, _holdSelect.held, _holdSelect.consumed);
     const HoldEvent start = trackHold(_pad.fired(PAD_START), _pad.pressed(PAD_START), now, cfg::kStartHoldMs, _holdStart.downAt, _holdStart.held, _holdStart.consumed);
+
+    if (_runner.running()) {
+        _holdSelect.consumed = true;
+        _holdStart.consumed = true;
+        return;
+    }
 
     if (select == HoldEvent::Long) {
         if (_menu.open) {
@@ -552,7 +572,10 @@ void App::handleInput(uint32_t now) {
             wakeScreen(now);
         } else {
             _lastActivity = now;
-            if (_pad.fired(PAD_SELECT) || _pad.fired(PAD_START)) {
+            if (_runner.running()) {
+                if (!_bindMode && _pad.fired(PAD_B)) stopMacro();
+                else if (!_bindMode || _pad.fired(PAD_SELECT) || _pad.fired(PAD_START)) nudgeStop();
+            } else if (_pad.fired(PAD_SELECT) || _pad.fired(PAD_START)) {
             } else if (_menu.open) {
                 handleMenuInput(now);
             } else if (_presets.open) {
@@ -565,7 +588,6 @@ void App::handleInput(uint32_t now) {
                 if (_pad.fired(PAD_LEFT)) moveSelection(-_ui.visibleRows());
                 if (_pad.fired(PAD_RIGHT)) moveSelection(_ui.visibleRows());
                 if (_pad.fired(PAD_A)) runSelected();
-                if (_pad.fired(PAD_B)) stopMacro();
             }
         }
     }
@@ -593,8 +615,9 @@ void App::handleInput(uint32_t now) {
             return;
         }
         if (!_screenOn) return;
-        if (_runner.running() && _ui.stopAt(touch.x, touch.y)) {
-            stopMacro();
+        if (_runner.running()) {
+            if (_ui.stopAt(touch.x, touch.y)) stopMacro();
+            else nudgeStop();
             return;
         }
         if (_menu.open || _presets.open) {
@@ -637,6 +660,10 @@ void App::handleSerial(uint32_t now) {
 }
 
 void App::handleRunner(uint32_t now) {
+    if (_nudge && now - _nudgedAt >= cfg::kNudgeMs) {
+        _nudge = false;
+        _dirty = true;
+    }
     const MacroStatus s = _runner.snapshot();
     if (s.generation != _lastStatus.generation) {
         _lastStatus = s;
@@ -818,7 +845,7 @@ void App::dispatch(JsonDocument& req, uint32_t now) {
                 res["line"] = perr.line;
             }
             refreshScripts();
-            selectByName(name);
+            if (!_runner.running()) selectByName(name);
             markActivity(now);
         }
     } else if (cmd == "del") {
@@ -849,7 +876,7 @@ void App::dispatch(JsonDocument& req, uint32_t now) {
                 failResponse(res, "Could not rename " + from);
             } else {
                 refreshScripts();
-                selectByName(to);
+                if (!_runner.running()) selectByName(to);
                 markActivity(now);
             }
         }
@@ -857,6 +884,8 @@ void App::dispatch(JsonDocument& req, uint32_t now) {
         const String name = fieldFrom(req, "name");
         if (_bindMode) {
             failResponse(res, "Device is in bind mode. Switch to macros first.");
+        } else if (_runner.running()) {
+            failResponse(res, _runner.snapshot().script + " is active. Stop it first.");
         } else if (name.length() > 0 && !selectByName(name)) {
             failResponse(res, "Macro not found: " + name);
         } else {
@@ -870,7 +899,8 @@ void App::dispatch(JsonDocument& req, uint32_t now) {
         markActivity(now);
     } else if (cmd == "select") {
         const String name = fieldFrom(req, "name");
-        if (!selectByName(name)) failResponse(res, "Macro not found: " + name);
+        if (_runner.running()) failResponse(res, _runner.snapshot().script + " is active. Stop it first.");
+        else if (!selectByName(name)) failResponse(res, "Macro not found: " + name);
         else markActivity(now);
     } else if (cmd == "status") {
         fillState(res, _runner.snapshot(), now);
